@@ -1,0 +1,27 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.iml
+.idea/
+# Local environment
+.env
+.env.*
+!.env.example
+.DS_Store
+
+.venv/
+__pycache__/
+
+# Downloadable source exports
+deliverables/

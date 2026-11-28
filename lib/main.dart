@@ -1,0 +1,1714 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'models.dart';
+import 'providers.dart';
+import 'quiz.dart';
+import 'study_provider.dart';
+import 'study_screens.dart';
+import 'reader.dart';
+import 'search.dart';
+import 'exam_resume_card.dart';
+import 'study_ui.dart';
+import 'study_models.dart' show matchesSearch;
+
+const ink = Color(0xFF244837);
+const green = Color(0xFF28634E);
+const muted = Color(0xFF62735C);
+const border = Color(0xFFE5EBE0);
+const background = Color(0xFFF7F9F5);
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await SharedPreferences.getInstance();
+  await recoverPendingBackup(preferences);
+  runApp(
+    ProviderScope(
+      overrides: [preferencesProvider.overrideWithValue(preferences)],
+      child: const PartoveGhanounApp(),
+    ),
+  );
+}
+
+class PartoveGhanounApp extends ConsumerWidget {
+  const PartoveGhanounApp({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(preferencesControllerProvider);
+    return MaterialApp(
+      title: 'پرتوی قانون',
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('fa'),
+      supportedLocales: const [Locale('fa')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'Vazirmatn',
+        scaffoldBackgroundColor: background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: green,
+          surface: Colors.white,
+          contrastLevel: settings.contrast ? 1 : 0,
+        ),
+        textTheme: ThemeData.light().textTheme.apply(
+          fontFamily: 'Vazirmatn',
+          bodyColor: settings.contrast ? Colors.black : ink,
+          displayColor: ink,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: ink,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: settings.contrast ? muted : border),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: green,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: green,
+            side: const BorderSide(color: border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
+        ),
+        dividerColor: border,
+      ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(
+            (MediaQuery.textScalerOf(context).scale(1) *
+                    (settings.large ? 1.2 : 1))
+                .clamp(1, 2)
+                .toDouble(),
+          ),
+        ),
+        child: child!,
+      ),
+      home: const LearningShell(),
+    );
+  }
+}
+
+class LearningShell extends ConsumerStatefulWidget {
+  const LearningShell({super.key});
+  @override
+  ConsumerState<LearningShell> createState() => _LearningShellState();
+}
+
+class _LearningShellState extends ConsumerState<LearningShell> {
+  int page = 0;
+  static const titles = [
+    'پیشخوان',
+    'آزمون ها',
+    'کتابخانه',
+    'قوانین و مقررات',
+    'نشان شده ها',
+    'مسیر من',
+  ];
+  static const navIcons = [
+    Icons.dashboard_outlined,
+    Icons.assignment_outlined,
+    Icons.menu_book_outlined,
+    Icons.balance_outlined,
+    Icons.bookmark_border_rounded,
+    Icons.auto_awesome_outlined,
+  ];
+  void go(int value) {
+    ref.read(speechProvider).stop();
+    setState(() => page = value);
+  }
+
+  Widget navigation({bool drawer = false}) => SingleChildScrollView(
+    child: Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 35, 20, 35),
+          child: Brand(),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(bottom: 15),
+          child: Text(
+            'فضای یادگیری شما',
+            style: TextStyle(fontSize: 11, color: muted),
+          ),
+        ),
+        for (var i = 0; i < titles.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            child: ListTile(
+              selected: page == i,
+              selectedTileColor: const Color(0xFFECF3E8),
+              selectedColor: green,
+              textColor: muted,
+              iconColor: muted,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+              leading: Icon(navIcons[i], size: 23),
+              title: Text(titles[i], style: const TextStyle(fontSize: 13)),
+              onTap: () {
+                go(i);
+                if (drawer) Navigator.pop(context);
+              },
+            ),
+          ),
+        const SizedBox(height: 24),
+        Container(
+          margin: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5E9),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.headphones_outlined, color: muted, size: 22),
+                  SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'برای همه، بدون مانع',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'یادگیری با شنیدن؛ همراه شما در هر قدم از مسیر حقوق',
+                style: TextStyle(color: muted, fontSize: 11, height: 2),
+              ),
+              TextButton(
+                onPressed: () => showSettings(context),
+                child: const Text(
+                  'دستیار صوتی و دسترس پذیری',
+                  style: TextStyle(fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.tune_rounded, size: 21),
+          title: const Text('تنظیمات', style: TextStyle(fontSize: 12)),
+          onTap: () => showSettings(context),
+        ),
+        const Padding(
+          padding: EdgeInsets.all(18),
+          child: Text(
+            'نسخه آموزشی ۲.۱.۰',
+            style: TextStyle(color: muted, fontSize: 10),
+          ),
+        ),
+      ],
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final content = ref.watch(contentProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 950;
+    return Scaffold(
+      drawer: wide
+          ? null
+          : Drawer(
+              backgroundColor: Colors.white,
+              child: SafeArea(child: navigation(drawer: true)),
+            ),
+      appBar: wide
+          ? null
+          : AppBar(
+              title: const Brand(compact: true),
+              actions: [
+                IconButton(
+                  tooltip: 'جستجو',
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: () => content.whenData(
+                    (c) => showSearch(context: context, delegate: LawSearch(c)),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'تنظیمات و دسترس پذیری',
+                  icon: const Icon(Icons.accessibility_new_rounded),
+                  onPressed: () => showSettings(context),
+                ),
+              ],
+            ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: const [0, 1, 2, 3, 5].contains(page)
+                  ? const [0, 1, 2, 3, 5].indexOf(page)
+                  : 3,
+              onDestinationSelected: (i) => go(const [0, 1, 2, 3, 5][i]),
+              backgroundColor: Colors.white,
+              indicatorColor: const Color(0xFFEAF2E4),
+              destinations: List.generate(
+                5,
+                (i) => NavigationDestination(
+                  icon: Icon(navIcons[const [0, 1, 2, 3, 5][i]]),
+                  label: titles[const [0, 1, 2, 3, 5][i]],
+                ),
+              ),
+            ),
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (wide)
+              Container(
+                width: 235,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(left: BorderSide(color: border)),
+                ),
+                child: navigation(),
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  if (wide)
+                    Container(
+                      height: 76,
+                      padding: const EdgeInsets.symmetric(horizontal: 35),
+                      color: Colors.white,
+                      child: Row(
+                        children: [
+                          Text(
+                            'فضای یادگیری  /  ${titles[page]}',
+                            style: const TextStyle(color: muted, fontSize: 12),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: 'جستجو',
+                            icon: const Icon(Icons.search),
+                            onPressed: () => content.whenData(
+                              (c) => showSearch(
+                                context: context,
+                                delegate: LawSearch(c),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'دسترس پذیری',
+                            icon: const Icon(Icons.accessibility_new),
+                            onPressed: () => showSettings(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: content.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, stack) => Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.cloud_off_outlined,
+                              size: 45,
+                              color: muted,
+                            ),
+                            const SizedBox(height: 15),
+                            const Text('بارگذاری مطالب انجام نشد.'),
+                            const SizedBox(height: 15),
+                            FilledButton(
+                              onPressed: () => ref.invalidate(contentProvider),
+                              child: const Text('تلاش دوباره'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      data: (data) => page == 3 || page == 4
+                          ? LawDirectoryView(data: data, onlySaved: page == 4)
+                          : SingleChildScrollView(
+                              key: ValueKey(page),
+                              padding: EdgeInsets.all(wide ? 32 : 18),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 1250,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        'هر روز، یک قدم به تسلط نزدیک تر',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        page == 0
+                                            ? 'سلام، به پرتوی قانون خوش آمدید ✦'
+                                            : titles[page],
+                                        style: const TextStyle(
+                                          fontSize: 23,
+                                          fontWeight: FontWeight.bold,
+                                          height: 1.6,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'همراه مسیر یادگیری و موفقیت حقوقی شما',
+                                        style: TextStyle(
+                                          color: muted,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 25),
+                                      if (page == 0)
+                                        Dashboard(data: data, onNavigate: go),
+                                      if (page == 1) ExamsPage(data: data),
+                                      if (page == 2) LibraryPage(data: data),
+                                      if (page == 5) StudyHub(data: data),
+                                      const SizedBox(height: 25),
+                                      const Divider(),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 13,
+                                        ),
+                                        child: Text(
+                                          data.isRemote
+                                              ? 'محتوا از سرور دریافت شد • پرتوی قانون'
+                                              : data.isCached
+                                              ? 'نسخه آفلاین محتوای سرور • آخرین اصلاحات را بررسی کنید'
+                                              : 'نسخه نمونه آموزشی • جایگزین متن رسمی قانون نیست',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            color: muted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Brand extends StatelessWidget {
+  const Brand({super.key, this.compact = false});
+  final bool compact;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 42,
+        height: 44,
+        decoration: BoxDecoration(
+          border: const Border(bottom: BorderSide(color: green, width: 3)),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(Icons.balance_rounded, size: 30, color: green),
+      ),
+      const SizedBox(width: 12),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'پرتوی قانون',
+            style: TextStyle(
+              color: ink,
+              fontSize: compact ? 20 : 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (!compact)
+            const Text(
+              'روشنای مسیر یادگیری',
+              style: TextStyle(color: muted, fontSize: 10),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+class Dashboard extends ConsumerWidget {
+  const Dashboard({super.key, required this.data, required this.onNavigate});
+  final Content data;
+  final ValueChanged<int> onNavigate;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(preferencesControllerProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExamResumeCard(data: data),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDF3E6),
+            border: Border.all(color: const Color(0xFFDDE7D4)),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Stack(
+            children: [
+              const Positioned(
+                left: -35,
+                bottom: -30,
+                child: ExcludeSemantics(
+                  child: Icon(
+                    Icons.balance_rounded,
+                    size: 245,
+                    color: Color(0x1C416748),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '●  دانش امروز، عدالت فردا',
+                      style: TextStyle(color: Color(0xFF8B9F73), fontSize: 11),
+                    ),
+                    const SizedBox(height: 17),
+                    const Text(
+                      'مسیر حقوق را\nروشن تر طی کنید.',
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: ink,
+                        height: 1.65,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'از مطالعه مواد قانونی تا آمادگی آزمون؛\nهمراهی مطمئن برای یادگیری عمیق و هدفمند شما.',
+                      style: TextStyle(fontSize: 12, color: muted, height: 2.1),
+                    ),
+                    const SizedBox(height: 22),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () =>
+                              openExam(context, data.exams.first, data),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                          label: const Text('شروع یادگیری و آزمون'),
+                        ),
+                        TextButton(
+                          onPressed: () => onNavigate(2),
+                          child: const Text('ورود به کتابخانه  ‹'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'آموزش در دسترس، برای همه',
+                      style: TextStyle(fontSize: 10, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, c) => Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              StatTile(
+                width:
+                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
+                    (c.maxWidth > 650 ? 4 : 2),
+                title: 'آزمون های آموزشی',
+                value: fa(data.exams.length),
+                unit: 'آزمون',
+                icon: Icons.assignment_outlined,
+                color: green,
+              ),
+              StatTile(
+                width:
+                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
+                    (c.maxWidth > 650 ? 4 : 2),
+                title: 'کتابخانه حقوقی',
+                value: fa(data.books.length),
+                unit: 'کتاب',
+                icon: Icons.menu_book_outlined,
+                color: const Color(0xFFB79B63),
+              ),
+              StatTile(
+                width:
+                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
+                    (c.maxWidth > 650 ? 4 : 2),
+                title: 'مواد قانونی',
+                value: fa(data.laws.length),
+                unit: 'ماده',
+                icon: Icons.balance_outlined,
+                color: const Color(0xFF7698A4),
+              ),
+              StatTile(
+                width:
+                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
+                    (c.maxWidth > 650 ? 4 : 2),
+                title: 'میانگین عملکرد شما',
+                value: prefs.history.isEmpty
+                    ? '—'
+                    : fa(
+                        (prefs.history.fold<int>(
+                                  0,
+                                  (sum, r) => sum + r.percent,
+                                ) /
+                                prefs.history.length)
+                            .round(),
+                      ),
+                unit: 'درصد',
+                icon: Icons.trending_up,
+                color: const Color(0xFFC08D73),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        StudyQuickActions(data: data),
+        SectionTitle(
+          'آزمون های پیشنهادی',
+          action: 'همه آزمون ها',
+          onTap: () => onNavigate(1),
+        ),
+        const SizedBox(height: 12),
+        ExamGrid(exams: data.exams.take(3).toList(), data: data),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF203F32),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.local_fire_department_outlined,
+                    color: Color(0xFFD7CCA6),
+                    size: 21,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'چالش امروز',
+                    style: TextStyle(fontSize: 12, color: Color(0xFFD7CCA6)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              const Text(
+                'پنج دقیقه برای آینده ات',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'با یک آزمون کوتاه، دانسته هایت را به چالش بکش.',
+                style: TextStyle(color: Color(0xFFB3C1A8), fontSize: 12),
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFE2E8CB),
+                  foregroundColor: ink,
+                ),
+                onPressed: () => openExam(context, data.exams.last, data),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('من آماده ام'),
+                    SizedBox(width: 35),
+                    Icon(Icons.arrow_back, size: 18),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        SectionTitle(
+          'یک قانون، یک نکته',
+          action: 'همه قوانین',
+          onTap: () => onNavigate(3),
+        ),
+        const SizedBox(height: 12),
+        LawTile(law: data.laws.first),
+        const SizedBox(height: 22),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(23),
+            child: Column(
+              children: [
+                const SectionTitle('قدم های کوچک، پیشرفت بزرگ'),
+                const SizedBox(height: 20),
+                Semantics(
+                  label:
+                      '${fa(prefs.read.length)} ماده مطالعه شده از هدف پنج ماده',
+                  child: SizedBox(
+                    width: 115,
+                    height: 115,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: (prefs.read.length / 5)
+                                .clamp(0, 1)
+                                .toDouble(),
+                            strokeWidth: 7,
+                            backgroundColor: const Color(0xFFECF1E5),
+                            color: const Color(0xFF8FA778),
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${fa(prefs.read.length.clamp(0, 5))} از ۵',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                color: green,
+                              ),
+                            ),
+                            const Text(
+                              'ماده مطالعه شده',
+                              style: TextStyle(color: muted, fontSize: 9),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                TextButton(
+                  onPressed: () => onNavigate(3),
+                  child: const Text('ادامه مسیر یادگیری  ←'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.width,
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.icon,
+    required this.color,
+  });
+  final double width;
+  final String title, value, unit;
+  final IconData icon;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(fontSize: 11, color: muted),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: color, size: 19),
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(unit, style: const TextStyle(color: muted, fontSize: 10)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key, this.action, this.onTap});
+  final String title;
+  final String? action;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        height: 16,
+        width: 3,
+        decoration: BoxDecoration(
+          color: const Color(0xFF8BA379),
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+      ),
+      if (action != null)
+        TextButton(
+          onPressed: onTap,
+          child: Text('$action  ‹', style: const TextStyle(fontSize: 11)),
+        ),
+    ],
+  );
+}
+
+class ExamsPage extends ConsumerStatefulWidget {
+  const ExamsPage({super.key, required this.data});
+  final Content data;
+  @override
+  ConsumerState<ExamsPage> createState() => _ExamsPageState();
+}
+
+class _ExamsPageState extends ConsumerState<ExamsPage> {
+  String filter = 'همه';
+  @override
+  Widget build(BuildContext context) {
+    final history = ref.watch(preferencesControllerProvider).history;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const InfoBox(
+          'پس از انتخاب پاسخ، گزینه صحیح نمایش داده میشود و به سوال بعد میروید. پاسخ با کلیدهای ۱ تا ۴ هم امکان پذیر است.',
+        ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final name in [
+              'همه',
+              'حقوق مدنی',
+              'حقوق جزا',
+              'آیین دادرسی',
+              'حقوق تجارت',
+            ])
+              ChoiceChip(
+                label: Text(name, style: const TextStyle(fontSize: 11)),
+                selected: filter == name,
+                onSelected: (_) => setState(() => filter = name),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        ExamGrid(
+          exams: widget.data.exams
+              .where((e) => filter == 'همه' || e.subject == filter)
+              .toList(),
+          data: widget.data,
+        ),
+        if (history.isNotEmpty) ...[
+          const SizedBox(height: 28),
+          const SectionTitle('کارنامه های شما'),
+          const SizedBox(height: 12),
+          for (final result in history)
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 17,
+                  vertical: 8,
+                ),
+                leading: const Icon(Icons.task_alt, color: green),
+                title: Text(result.title, style: const TextStyle(fontSize: 13)),
+                subtitle: Text(
+                  '${fa(result.correct)} پاسخ صحیح از ${fa(result.total)} سوال',
+                  style: const TextStyle(fontSize: 11, color: muted),
+                ),
+                trailing: Text(
+                  '${fa(result.percent)}٪',
+                  style: const TextStyle(fontSize: 21, color: green),
+                ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ResultScreen(result: result, data: widget.data),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class ExamGrid extends StatelessWidget {
+  const ExamGrid({super.key, required this.exams, required this.data});
+  final List<Exam> exams;
+  final Content data;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final columns = c.maxWidth > 1000
+          ? 3
+          : c.maxWidth > 570
+          ? 2
+          : 1;
+      return Wrap(
+        spacing: 14,
+        runSpacing: 14,
+        children: [
+          for (final exam in exams)
+            SizedBox(
+              width: (c.maxWidth - (columns - 1) * 14) / columns,
+              child: Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: subjectColor(
+                                exam.color,
+                              ).withValues(alpha: .1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              subjectIcon(exam.icon),
+                              size: 26,
+                              color: subjectColor(exam.color),
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: background,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              exam.level,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        exam.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        exam.subtitle,
+                        style: const TextStyle(fontSize: 11, color: muted),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.assignment_outlined,
+                            size: 16,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${fa(data.forExam(exam).length)} سوال',
+                            style: const TextStyle(fontSize: 11, color: muted),
+                          ),
+                          const SizedBox(width: 16),
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 16,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${fa(exam.minutes)} دقیقه',
+                            style: const TextStyle(fontSize: 11, color: muted),
+                          ),
+                          const Spacer(),
+                          const Text(
+                            'رایگان',
+                            style: TextStyle(fontSize: 10, color: green),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(),
+                      TextButton(
+                        onPressed: () => openExam(context, exam, data),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('شروع آزمون'),
+                            Icon(Icons.arrow_back, size: 18),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+void openExam(BuildContext context, Exam exam, Content data) {
+  Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => QuizScreen(exam: exam, data: data),
+    ),
+  );
+}
+
+Color subjectColor(String color) => switch (color) {
+  'gold' => const Color(0xFFB29B63),
+  'coral' => const Color(0xFFBD8E76),
+  'blue' => const Color(0xFF7999A7),
+  _ => const Color(0xFF638B62),
+};
+IconData subjectIcon(String icon) => switch (icon) {
+  'ShieldCheck' => Icons.shield_outlined,
+  'Landmark' => Icons.account_balance_outlined,
+  'BriefcaseBusiness' => Icons.business_center_outlined,
+  'GraduationCap' => Icons.school_outlined,
+  'Zap' => Icons.bolt_rounded,
+  _ => Icons.balance_outlined,
+};
+
+class LawDirectoryView extends ConsumerStatefulWidget {
+  const LawDirectoryView({
+    super.key,
+    required this.data,
+    this.onlySaved = false,
+  });
+  final Content data;
+  final bool onlySaved;
+  @override
+  ConsumerState<LawDirectoryView> createState() => _LawDirectoryViewState();
+}
+
+class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
+  String folder = 'همه';
+  String query = '';
+  final controller = TextEditingController();
+  @override
+  void didUpdateWidget(covariant LawDirectoryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.onlySaved != widget.onlySaved) {
+      folder = 'همه';
+      query = '';
+      controller.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = ref.watch(preferencesControllerProvider).saved;
+    final items = widget.data.laws
+        .where(
+          (l) =>
+              (!widget.onlySaved || saved.contains(l.id)) &&
+              (folder == 'همه' || l.folder == folder) &&
+              matchesSearch(
+                '${l.title} ${l.folder} ${l.text} ${l.note}',
+                query,
+              ),
+        )
+        .toList();
+    return ListView.builder(
+      key: PageStorageKey('law-directory-${widget.onlySaved}'),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width > 950 ? 32 : 18),
+      itemCount: items.length + 2,
+      itemBuilder: (context, index) {
+        if (index == 0)
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.onlySaved ? 'نشان شده های من' : 'قوانین و مقررات',
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const InfoBox(
+                'گزیده آموزشی است؛ برای استناد، آخرین نسخه رسمی قانون را بررسی کنید.',
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: controller,
+                onChanged: (v) => setState(() => query = v),
+                decoration: const InputDecoration(
+                  labelText: 'جستجو در متن و تفسیر مواد',
+                  prefixIcon: Icon(Icons.search_rounded),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 15),
+              Wrap(
+                spacing: 7,
+                runSpacing: 6,
+                children: [
+                  for (final f in [
+                    'همه',
+                    ...widget.data.laws.map((l) => l.folder).toSet(),
+                  ])
+                    ChoiceChip(
+                      label: Text(f, style: const TextStyle(fontSize: 11)),
+                      selected: folder == f,
+                      onSelected: (_) => setState(() => folder = f),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 15),
+              Text(
+                '${fa(items.length)} ماده',
+                style: const TextStyle(color: muted, fontSize: 12),
+              ),
+              const SizedBox(height: 15),
+              if (items.isEmpty)
+                const StudyEmpty(
+                  icon: Icons.find_in_page_outlined,
+                  title: 'مطلبی برای نمایش نیست.',
+                  message:
+                      'عبارت جستجو یا پوشه را تغییر بدهید. برای ذخیره مطالب مهم، نشان کنار ماده را لمس کنید.',
+                ),
+            ],
+          );
+        if (index == items.length + 1)
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 25),
+            child: Text(
+              'پرتوی قانون • مجموعه آموزشی، جایگزین متن رسمی نیست',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 10, color: muted),
+            ),
+          );
+        final law = items[index - 1];
+        return Padding(
+          key: ValueKey(law.id),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: LawTile(law: law),
+        );
+      },
+    );
+  }
+}
+
+class LawTile extends ConsumerWidget {
+  const LawTile({super.key, required this.law});
+  final Law law;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(
+      preferencesControllerProvider.select((s) => s.saved.contains(law.id)),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ExpansionTile(
+        key: PageStorageKey('law-${law.id}'),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+        shape: const Border(),
+        onExpansionChanged: (open) {
+          if (open) {
+            ref.read(preferencesControllerProvider.notifier).markRead(law.id);
+            studyAction(
+              context,
+              () => ref.read(studyProvider.notifier).openLaw(law.id),
+            );
+          }
+        },
+        title: Text(
+          law.title,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Text(
+            law.folder,
+            style: const TextStyle(fontSize: 10, color: muted),
+          ),
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.volume_up_outlined, size: 19),
+                      label: const Text(
+                        'خواندن ماده',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                      onPressed: () =>
+                          readAloud(context, ref, '${law.title}. ${law.text}'),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: saved ? 'حذف نشان' : 'نشان کردن ماده',
+                      icon: Icon(
+                        saved ? Icons.bookmark : Icons.bookmark_border,
+                        color: saved ? const Color(0xFFB49C63) : muted,
+                      ),
+                      onPressed: () => ref
+                          .read(preferencesControllerProvider.notifier)
+                          .toggleSaved(law.id),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () =>
+                          openStudyPage(context, LegalReader(laws: [law])),
+                      icon: const Icon(
+                        Icons.chrome_reader_mode_outlined,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        'مطالعه آرام',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => editStudyNote(context, ref, law: law),
+                      icon: const Icon(Icons.edit_note_rounded, size: 18),
+                      label: const Text(
+                        'یادداشت',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+                SelectableText(
+                  law.text,
+                  style: const TextStyle(fontSize: 14, height: 2.5, color: ink),
+                ),
+                const SizedBox(height: 10),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  shape: const Border(),
+                  title: const Text(
+                    'نمایش تفسیر آموزشی',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF806838)),
+                  ),
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: background,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(
+                            law.note,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 2.2,
+                              color: muted,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => readAloud(context, ref, law.note),
+                            icon: const Icon(
+                              Icons.volume_up_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'خواندن تفسیر',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({super.key, required this.data});
+  final Content data;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const InfoBox(
+        'کتابچه های آموزشی شامل متن مواد و توضیح آموزشی هستند. دریافت و اشتراک فایل با قالب متنی انجام میشود.',
+      ),
+      const SizedBox(height: 24),
+      LayoutBuilder(
+        builder: (context, c) {
+          final count = c.maxWidth > 1000
+              ? 4
+              : c.maxWidth > 650
+              ? 3
+              : c.maxWidth > 350
+              ? 2
+              : 1;
+          return Wrap(
+            spacing: 16,
+            runSpacing: 20,
+            children: [
+              for (final book in data.books)
+                SizedBox(
+                  width: (c.maxWidth - (count - 1) * 16) / count,
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            button: true,
+                            label: 'مطالعه ${book.title}',
+                            child: InkWell(
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      BookReader(book: book, data: data),
+                                ),
+                              ),
+                              child: AspectRatio(
+                                aspectRatio: .68,
+                                child: Container(
+                                  padding: const EdgeInsets.all(13),
+                                  decoration: BoxDecoration(
+                                    color: subjectColor(
+                                      book.color,
+                                    ).withValues(alpha: .95),
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: const Color(0xFFDED1AA),
+                                        width: .6,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.balance,
+                                          color: Color(0xFFEFE2B5),
+                                          size: 35,
+                                        ),
+                                        const SizedBox(height: 18),
+                                        Text(
+                                          book.title,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            color: Color(0xFFFFF1CA),
+                                            fontWeight: FontWeight.bold,
+                                            height: 1.8,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          book.subtitle,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 9,
+                                            color: Color(0xFFEADDB6),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 22),
+                                        const Text(
+                                          'پرتوی قانون',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: Color(0xFFEADDB6),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            book.title,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'گزیده آموزشی',
+                            style: TextStyle(color: muted, fontSize: 10),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextButton(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          BookReader(book: book, data: data),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'مطالعه کتاب',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'دریافت و اشتراک فایل کتاب',
+                                icon: const Icon(
+                                  Icons.download_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () => shareBook(context, book, data),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+}
+
+class BookReader extends StatelessWidget {
+  const BookReader({super.key, required this.book, required this.data});
+  final LawBook book;
+  final Content data;
+  @override
+  Widget build(BuildContext context) => LegalReader(
+    laws: data.laws.where((l) => l.folder == book.folder).toList(),
+  );
+}
+
+Future<void> shareBook(BuildContext context, LawBook book, Content data) async {
+  try {
+    final directory = await getTemporaryDirectory();
+    final file = File('${directory.path}/${book.id}.txt');
+    final content =
+        '${book.title}\n${book.author}\nمحتوای نمونه آموزشی؛ جایگزین قانون رسمی نیست.\n\n' +
+        data.laws
+            .where((l) => l.folder == book.folder)
+            .map((l) => '${l.title}\n${l.text}\nتوضیح آموزشی: ${l.note}')
+            .join('\n\n');
+    await file.writeAsString('\uFEFF$content');
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'text/plain')],
+        title: book.title,
+      ),
+    );
+  } on Object {
+    if (context.mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('آماده سازی فایل انجام نشد. دوباره تلاش کنید.'),
+        ),
+      );
+  }
+}
+
+Future<void> readAloud(BuildContext context, WidgetRef ref, String text) async {
+  final ok = await ref.read(speechProvider).speak(text);
+  if (!ok && context.mounted)
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'صدای فارسی در دستگاه در دسترس نیست. تنظیمات تبدیل متن به گفتار یا صفحه خوان را بررسی کنید.',
+        ),
+        duration: Duration(seconds: 6),
+      ),
+    );
+}
+
+class InfoBox extends StatelessWidget {
+  const InfoBox(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEFF4E9),
+      border: Border.all(color: border),
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline, size: 20, color: muted),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: muted, fontSize: 11, height: 2),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> showSettings(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Colors.white,
+  showDragHandle: true,
+  builder: (context) => const SettingsSheet(),
+);
+
+class SettingsSheet extends ConsumerWidget {
+  const SettingsSheet({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(preferencesControllerProvider);
+    final study = ref.watch(studyProvider);
+    final controller = ref.read(preferencesControllerProvider.notifier);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'تنظیمات و دسترس پذیری',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 15),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'خواندن خودکار سوالات',
+                style: TextStyle(fontSize: 14),
+              ),
+              subtitle: const Text(
+                'با استفاده از صدای فارسی دستگاه',
+                style: TextStyle(fontSize: 11),
+              ),
+              value: p.audio,
+              onChanged: (v) => controller.update(audio: v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'نمایش متن بزرگ تر',
+                style: TextStyle(fontSize: 14),
+              ),
+              value: p.large,
+              onChanged: (v) => controller.update(large: v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'کنتراست بیشتر',
+                style: TextStyle(fontSize: 14),
+              ),
+              value: p.contrast,
+              onChanged: (v) => controller.update(contrast: v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'بازخورد لرزشی پاسخ',
+                style: TextStyle(fontSize: 14),
+              ),
+              value: study.haptics,
+              onChanged: (v) => studyAction(
+                context,
+                () => ref.read(studyProvider.notifier).preferences(haptics: v),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'سرعت خواندن: ${fa((study.speechRate * 100).round())} از ۱۰۰',
+              style: const TextStyle(fontSize: 13),
+            ),
+            Slider(
+              value: study.speechRate,
+              min: .2,
+              max: .7,
+              divisions: 10,
+              label: fa((study.speechRate * 100).round()),
+              onChanged: (v) => studyAction(
+                context,
+                () =>
+                    ref.read(studyProvider.notifier).preferences(speechRate: v),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => speakStudy(
+                context,
+                ref,
+                'به پرتوی قانون خوش آمدید. این صدای فارسی دستگاه شما است.',
+              ),
+              icon: const Icon(Icons.record_voice_over_outlined),
+              label: const Text('آزمایش صدای فارسی'),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                ref.invalidate(contentProvider);
+                studyMessage(
+                  context,
+                  'دریافت آخرین محتوا شروع شد. وضعیت دریافت در پایین صفحه اصلی نمایش داده میشود.',
+                );
+              },
+              icon: const Icon(Icons.sync_rounded),
+              label: const Text('به روز رسانی محتوای آنلاین'),
+            ),
+            TextButton.icon(
+              onPressed: () => ref.read(speechProvider).stop(),
+              icon: const Icon(Icons.stop_circle_outlined),
+              label: const Text('توقف خواندن متن'),
+            ),
+            const SizedBox(height: 10),
+            const InfoBox(
+              'در آزمون با کلیدهای ۱ تا ۴ پاسخ دهید. کنترل ها با تب و صفحه خوان قابل استفاده هستند. برای خواندن صوتی، صدای فارسی را در دستگاه نصب کنید.',
+            ),
+            const SizedBox(height: 22),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('ذخیره و بازگشت'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
