@@ -1,3 +1,7 @@
+// The legacy Android DSL remains enabled for third-party Flutter plugins.
+// Remove this compatibility suppression when all plugins support the new DSL.
+@file:Suppress("DEPRECATION", "DEPRECATION_ERROR")
+
 import java.util.Properties
 plugins {
     id("com.android.application")
@@ -15,7 +19,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
     defaultConfig {
         applicationId = "ir.partoveghanoun.app"
         minSdk = 26
@@ -38,6 +41,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
         }
+    }
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 flutter { source = "../.." }
