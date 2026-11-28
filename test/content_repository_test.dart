@@ -78,7 +78,11 @@ void main() {
     final repo = repository(
       MockClient((_) async {
         called = true;
-        return http.Response(source, 200, encoding: utf8);
+        return http.Response.bytes(
+          utf8.encode(source),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
       }),
       url: 'http://unsafe.example.test',
     );
@@ -115,7 +119,11 @@ void main() {
       final data = await repository(
         MockClient((_) async {
           await Future<void>.delayed(const Duration(milliseconds: 20));
-          return http.Response(source, 200, encoding: utf8);
+          return http.Response.bytes(
+            utf8.encode(source),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
         }),
         timeout: const Duration(milliseconds: 1),
       ).load();
