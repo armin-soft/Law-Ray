@@ -37,8 +37,20 @@ jobs:
           checked flutter analyze --no-fatal-infos
           checked flutter test --reporter expanded
           checked flutter build apk --debug
+      - name: Verify APK and record build metadata
+        shell: bash
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | head -5 || true
+          flutter --version --machine > build/app/outputs/flutter-apk/flutter-version.json
+          cp pubspec.lock build/app/outputs/flutter-apk/pubspec.lock
+          sha256sum "$apk" | tee build/app/outputs/flutter-apk/SHA256SUMS
+          echo "::notice title=APK verified::Commit $GITHUB_SHA; $(wc -c < "$apk") bytes; $(sha256sum "$apk")"
       - uses: actions/upload-artifact@v4
         with:
           name: partove-ghanoun-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/
+          retention-days: 14
           if-no-files-found: error
