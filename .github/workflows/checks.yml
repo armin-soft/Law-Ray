@@ -30,11 +30,7 @@ jobs:
             set -e
             cat "$RUNNER_TEMP/flutter-command.log"
             if [ "$result" -ne 0 ]; then
-              details=$(tail -c 45000 "$RUNNER_TEMP/flutter-command.log")
-              details="${details//'%'/'%25'}"
-              details="${details//$'\r'/'%0D'}"
-              details="${details//$'\n'/'%0A'}"
-              echo "::error title=Flutter command failed::$details"
+              python3 tool/ci_diagnostics.py "$RUNNER_TEMP/flutter-command.log"
               exit "$result"
             fi
           }
