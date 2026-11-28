@@ -38,7 +38,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _saving = false,
       _saveError = false,
       _finishError = false,
-      _leaving = false;
+      _leaving = false,
+      _choosingPrevious = false;
   String? _loadError;
   late int remaining;
   Timer? _clock;
@@ -89,6 +90,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         }
       } else if (draft != null) {
         final previous = draft;
+        setState(() => _choosingPrevious = true);
         final action = await showDialog<String>(
           context: context,
           barrierDismissible: false,
@@ -115,6 +117,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           ),
         );
         if (!mounted) return;
+        setState(() => _choosingPrevious = false);
         if (action == null || action == 'back') {
           Navigator.pop(context);
           return;
@@ -400,7 +403,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!failed) const CircularProgressIndicator(),
+                  if (!failed && !_choosingPrevious)
+                    const CircularProgressIndicator(),
                   const SizedBox(height: 20),
                   Text(
                     _finishError
