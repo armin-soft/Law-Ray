@@ -225,7 +225,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         const Padding(
           padding: EdgeInsets.all(18),
           child: Text(
-            'نسخه آموزشی ۲.۲.۰',
+            'نسخه آموزشی ۲.۲.۱',
             style: TextStyle(color: muted, fontSize: 10),
           ),
         ),

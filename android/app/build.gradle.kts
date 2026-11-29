@@ -11,6 +11,15 @@ plugins {
 val signingProperties = Properties()
 val signingFile = rootProject.file("key.properties")
 if (signingFile.exists()) signingFile.inputStream().use { signingProperties.load(it) }
+val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+if (releaseRequested) {
+    require(signingFile.exists()) { "Release signing is required. Configure android/key.properties locally or owner-managed Actions Secrets. See docs/RELEASE_SECURITY.md." }
+    for (property in listOf("storeFile", "storePassword", "keyAlias", "keyPassword")) {
+        require(!signingProperties.getProperty(property).isNullOrBlank()) { "Missing release signing property: $property" }
+    }
+    require(file(signingProperties.getProperty("storeFile")).isFile) { "Release keystore file does not exist." }
+}
+
 android {
     namespace = "ir.partoveghanoun.app"
     compileSdk = 36
@@ -36,6 +45,8 @@ android {
     }
     buildTypes {
         release {
+            isDebuggable = false
+            isJniDebuggable = false
             if (signingFile.exists()) signingConfig = signingConfigs.getByName("release")
             // No debug signing for production. Configure local key.properties to distribute.
             isMinifyEnabled = true

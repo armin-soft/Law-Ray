@@ -1,0 +1,87 @@
+name: Signed release APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require owner-managed release secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          python3 - <<'PY'
+          import os
+          names = ('ANDROID_KEYSTORE_BASE64', 'ANDROID_STORE_PASSWORD', 'ANDROID_KEY_PASSWORD', 'ANDROID_KEY_ALIAS')
+          missing = [name for name in names if not os.environ.get(name)]
+          if missing:
+              raise SystemExit('Owner-managed release signing is required. Missing Actions Secrets: '+', '.join(missing)+'. See docs/RELEASE_SECURITY.md. Never publish a private keystore or paste passwords in chat.')
+          PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Test and review resolved dependencies
+        run: |
+          python3 -m unittest discover -s tool/tests -v
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test --reporter expanded
+          mkdir -p build/security
+          flutter pub deps --json > build/security/dependency-inventory.json
+          python3 tool/scan_pub_dependencies.py build/security/dependency-inventory.json --output build/security/pub-osv-report.json
+          cp pubspec.lock build/security/pubspec.lock
+      - name: Prepare private signing files
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: python3 tool/prepare_release_signing.py
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Verify final release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          analyzer=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/apkanalyzer' | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > build/security/apk-signature.txt
+          if grep -qi 'Android Debug' build/security/apk-signature.txt; then
+            echo 'Refusing to distribute an APK signed with a debug identity.' >&2
+            exit 1
+          fi
+          "$analyzer" manifest print "$apk" > build/security/merged-manifest.xml
+          python3 tool/audit_android_manifest.py build/security/merged-manifest.xml --output build/security/manifest-audit.json
+          flutter --version --machine > build/security/flutter-version.json
+          sha256sum "$apk" > build/security/SHA256SUMS
+          mkdir -p build/release-delivery
+          cp "$apk" build/release-delivery/partove-ghanoun-release.apk
+          cp -R build/security build/release-delivery/security
+          echo "::notice title=Release verified::Commit $GITHUB_SHA; $(sha256sum "$apk"). This is not a Google Play Protect approval."
+      - name: Remove private signing material
+        if: always()
+        run: |
+          rm -f android/key.properties
+          rm -rf "$RUNNER_TEMP/lawray-signing"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partove-ghanoun-signed-release
+          path: build/release-delivery/
+          if-no-files-found: error
+          retention-days: 14

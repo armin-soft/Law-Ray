@@ -1,0 +1,52 @@
+name: Inspect previously published APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download exact previous build for metadata inspection only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 46234505330 --repo "$GITHUB_REPOSITORY" --name partove-ghanoun-debug --dir "$RUNNER_TEMP/previous-lawray"
+          apk="$RUNNER_TEMP/previous-lawray/app-debug.apk"
+          echo "a980233af0da71b99f112cffd8435ba4d6c15d36f0c44457137f0dd18e75ebc8  $apk" | sha256sum --check -
+      - name: Inspect signature and merged permissions without running the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/previous-apk-review
+          apk="$RUNNER_TEMP/previous-lawray/app-debug.apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          analyzer=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/apkanalyzer' | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > build/previous-apk-review/signature.txt
+          "$analyzer" manifest print "$apk" > build/previous-apk-review/manifest.xml
+          sha256sum "$apk" > build/previous-apk-review/SHA256SUMS
+          set +e
+          python3 tool/audit_android_manifest.py build/previous-apk-review/manifest.xml --historical-debug --output build/previous-apk-review/manifest-audit.json > build/previous-apk-review/audit.log 2>&1
+          result=$?
+          set -e
+          cat build/previous-apk-review/audit.log
+          if [ "$result" -ne 0 ]; then
+            python3 tool/ci_diagnostics.py build/previous-apk-review/audit.log
+            exit "$result"
+          fi
+          details=$(python3 -c 'import json; j=json.load(open("build/previous-apk-review/manifest-audit.json")); print(json.dumps(j))')
+          echo "::notice title=Historical APK metadata only::$details"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: previous-apk-metadata-review-not-malware-verdict
+          path: build/previous-apk-review/
+          if-no-files-found: ignore
+          retention-days: 14

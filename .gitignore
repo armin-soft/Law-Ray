@@ -25,3 +25,10 @@ __pycache__/
 
 # Downloadable source exports
 deliverables/
+
+# Private release signing exports (never publish as artifacts)
+*.p12
+*.pfx
+*.base64
+*.b64
+signing/

@@ -8,7 +8,7 @@ permissions:
 jobs:
   flutter:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -19,8 +19,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - name: Analyze, test and build Android
+      - name: Tests, analysis and dependency audit (no debug distribution)
         shell: bash
         run: |
           checked() {
@@ -34,23 +33,18 @@ jobs:
               exit "$result"
             fi
           }
+          checked python3 -m unittest discover -s tool/tests -v
+          checked flutter pub get
           checked flutter analyze --no-fatal-infos
           checked flutter test --reporter expanded
-          checked flutter build apk --debug
-      - name: Verify APK and record build metadata
-        shell: bash
-        run: |
-          apk=build/app/outputs/flutter-apk/app-debug.apk
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose "$apk"
-          "$tools/aapt" dump badging "$apk" | head -5 || true
-          flutter --version --machine > build/app/outputs/flutter-apk/flutter-version.json
-          cp pubspec.lock build/app/outputs/flutter-apk/pubspec.lock
-          sha256sum "$apk" | tee build/app/outputs/flutter-apk/SHA256SUMS
-          echo "::notice title=APK verified::Commit $GITHUB_SHA; $(wc -c < "$apk") bytes; $(sha256sum "$apk")"
+          mkdir -p build/security
+          flutter pub deps --json > build/security/dependency-inventory.json
+          cp pubspec.lock build/security/pubspec.lock
+          checked python3 tool/scan_pub_dependencies.py build/security/dependency-inventory.json --output build/security/pub-osv-report.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: partove-ghanoun-debug
-          path: build/app/outputs/flutter-apk/
+          name: partove-ghanoun-security-report
+          path: build/security/
+          if-no-files-found: ignore
           retention-days: 14
-          if-no-files-found: error
