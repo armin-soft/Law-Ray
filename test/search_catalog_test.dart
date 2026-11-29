@@ -57,7 +57,7 @@ void main() {
       expect(index.find('عنوان تست').map((d) => d.key).toSet(), hasLength(2));
       expect(
         index.find('توضیح پنهان').single.excerpt,
-        not(contains('توضیح پنهان')),
+        isNot(contains('توضیح پنهان')),
       );
     },
   );
@@ -71,7 +71,7 @@ void main() {
     );
     expect(doc.excerpt.length, lessThanOrEqualTo(181));
     expect(doc.excerpt.endsWith('…'), isTrue);
-    expect(doc.excerpt, not(contains('\uFFFD')));
+    expect(doc.excerpt, isNot(contains('\uFFFD')));
   });
   test('a rebuilt catalog removes deleted notes', () {
     final empty = const Content(questions: [], exams: [], laws: [], books: []);

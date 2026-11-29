@@ -54,31 +54,34 @@ class SearchEntryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
-    child: Material(
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const ValueKey('global-search-entry'),
-        onTap: () => showAdaptiveSearch(context, data),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: Row(
-            children: [
-              Icon(Icons.search_rounded),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'جستجو در قوانین و یادداشت های من',
-                  style: TextStyle(fontSize: 14, height: 1.8),
+    child: Semantics(
+      button: true,
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: Theme.of(context).dividerColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('global-search-entry'),
+          onTap: () => showAdaptiveSearch(context, data),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'جستجو در قوانین و یادداشت های من',
+                    style: TextStyle(fontSize: 14, height: 1.8),
+                  ),
                 ),
-              ),
-              SizedBox(width: 8),
-              Icon(Icons.arrow_back_rounded, size: 18),
-            ],
+                SizedBox(width: 8),
+                Icon(Icons.arrow_back_rounded, size: 18),
+              ],
+            ),
           ),
         ),
       ),

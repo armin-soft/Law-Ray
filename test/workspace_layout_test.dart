@@ -116,12 +116,17 @@ void main() {
   for (final entry in [
     (name: 'mobile', size: const Size(390, 844)),
     (name: 'tablet', size: const Size(1280, 900)),
+    (name: 'search', size: const Size(1280, 900)),
   ]) {
     testWidgets('capture actual ${entry.name} Flutter interface', (
       tester,
     ) async {
       final key = GlobalKey();
       await show(tester, entry.size, 1, capture: key);
+      if (entry.name == 'search') {
+        await tester.tap(find.byTooltip('جستجو'));
+        await tester.pumpAndSettle();
+      }
       expect(tester.takeException(), isNull);
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
