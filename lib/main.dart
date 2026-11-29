@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'adaptive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,6 +159,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
             child: ListTile(
+              key: ValueKey('nav-$i'),
               selected: page == i,
               selectedTileColor: const Color(0xFFECF3E8),
               selectedColor: green,
@@ -223,7 +225,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         const Padding(
           padding: EdgeInsets.all(18),
           child: Text(
-            'نسخه آموزشی ۲.۱.۰',
+            'نسخه آموزشی ۲.۲.۰',
             style: TextStyle(color: muted, fontSize: 10),
           ),
         ),
@@ -233,15 +235,20 @@ class _LearningShellState extends ConsumerState<LearningShell> {
   @override
   Widget build(BuildContext context) {
     final content = ref.watch(contentProvider);
-    final wide = MediaQuery.sizeOf(context).width >= 950;
+    final viewport = MediaQuery.sizeOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final wide =
+        viewport.width >= 1000 && viewport.height >= 500 && scale <= 1.6;
+    final rail = viewport.width >= 600 && !wide;
+    final sideNavigation = wide || rail;
     return Scaffold(
-      drawer: wide
+      drawer: sideNavigation
           ? null
           : Drawer(
               backgroundColor: Colors.white,
               child: SafeArea(child: navigation(drawer: true)),
             ),
-      appBar: wide
+      appBar: sideNavigation
           ? null
           : AppBar(
               title: const Brand(compact: true),
@@ -260,9 +267,12 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                 ),
               ],
             ),
-      bottomNavigationBar: wide
+      bottomNavigationBar: sideNavigation
           ? null
           : NavigationBar(
+              labelBehavior: viewport.width < 400 || scale > 1.3
+                  ? NavigationDestinationLabelBehavior.alwaysHide
+                  : NavigationDestinationLabelBehavior.alwaysShow,
               selectedIndex: const [0, 1, 2, 3, 5].contains(page)
                   ? const [0, 1, 2, 3, 5].indexOf(page)
                   : 3,
@@ -272,6 +282,8 @@ class _LearningShellState extends ConsumerState<LearningShell> {
               destinations: List.generate(
                 5,
                 (i) => NavigationDestination(
+                  key: ValueKey('nav-${const [0, 1, 2, 3, 5][i]}'),
+                  tooltip: titles[const [0, 1, 2, 3, 5][i]],
                   icon: Icon(navIcons[const [0, 1, 2, 3, 5][i]]),
                   label: titles[const [0, 1, 2, 3, 5][i]],
                 ),
@@ -280,9 +292,60 @@ class _LearningShellState extends ConsumerState<LearningShell> {
       body: SafeArea(
         child: Row(
           children: [
+            if (rail)
+              SizedBox(
+                width: 88,
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Column(
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Image(
+                          image: AssetImage('assets/branding/brand-mark.png'),
+                          width: 40,
+                          height: 40,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          children: [
+                            for (var i = 0; i < titles.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Semantics(
+                                  selected: page == i,
+                                  child: IconButton.filledTonal(
+                                    key: ValueKey('nav-$i'),
+                                    tooltip: titles[i],
+                                    onPressed: () => go(i),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: page == i
+                                          ? const Color(0xFFEAF2E4)
+                                          : Colors.transparent,
+                                      minimumSize: const Size(56, 56),
+                                    ),
+                                    icon: Icon(navIcons[i], color: green),
+                                  ),
+                                ),
+                              ),
+                            IconButton(
+                              tooltip: 'تنظیمات',
+                              onPressed: () => showSettings(context),
+                              icon: const Icon(Icons.tune_rounded),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (wide)
               Container(
-                width: 235,
+                width: 260,
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   border: Border(left: BorderSide(color: border)),
@@ -292,18 +355,22 @@ class _LearningShellState extends ConsumerState<LearningShell> {
             Expanded(
               child: Column(
                 children: [
-                  if (wide)
+                  if (sideNavigation)
                     Container(
-                      height: 76,
+                      constraints: const BoxConstraints(minHeight: 76),
                       padding: const EdgeInsets.symmetric(horizontal: 35),
                       color: Colors.white,
                       child: Row(
                         children: [
-                          Text(
-                            'فضای یادگیری  /  ${titles[page]}',
-                            style: const TextStyle(color: muted, fontSize: 12),
+                          Expanded(
+                            child: Text(
+                              'فضای یادگیری  /  ${titles[page]}',
+                              style: const TextStyle(
+                                color: muted,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
-                          const Spacer(),
                           IconButton(
                             tooltip: 'جستجو',
                             icon: const Icon(Icons.search),
@@ -434,34 +501,35 @@ class Brand extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 42,
-        height: 44,
-        decoration: BoxDecoration(
-          border: const Border(bottom: BorderSide(color: green, width: 3)),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: const Icon(Icons.balance_rounded, size: 30, color: green),
+      Image.asset(
+        'assets/branding/brand-mark.png',
+        width: compact ? 32 : 42,
+        height: compact ? 36 : 48,
+        excludeFromSemantics: true,
       ),
-      const SizedBox(width: 12),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'پرتوی قانون',
-            style: TextStyle(
-              color: ink,
-              fontSize: compact ? 20 : 23,
-              fontWeight: FontWeight.bold,
+      SizedBox(width: compact ? 8 : 12),
+      Flexible(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'پرتوی قانون',
+              maxLines: compact ? 1 : null,
+              overflow: compact ? TextOverflow.ellipsis : null,
+              style: TextStyle(
+                color: ink,
+                fontSize: compact ? 18 : 23,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          if (!compact)
-            const Text(
-              'روشنای مسیر یادگیری',
-              style: TextStyle(color: muted, fontSize: 10),
-            ),
-        ],
+            if (!compact)
+              const Text(
+                'روشنای مسیر یادگیری',
+                style: TextStyle(color: muted, fontSize: 10),
+              ),
+          ],
+        ),
       ),
     ],
   );
@@ -557,9 +625,12 @@ class Dashboard extends ConsumerWidget {
             runSpacing: 12,
             children: [
               StatTile(
-                width:
-                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
-                    (c.maxWidth > 650 ? 4 : 2),
+                width: adaptiveItemWidth(
+                  context,
+                  c.maxWidth,
+                  minimumWidth: 160,
+                  maximum: 4,
+                ),
                 title: 'آزمون های آموزشی',
                 value: fa(data.exams.length),
                 unit: 'آزمون',
@@ -567,9 +638,12 @@ class Dashboard extends ConsumerWidget {
                 color: green,
               ),
               StatTile(
-                width:
-                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
-                    (c.maxWidth > 650 ? 4 : 2),
+                width: adaptiveItemWidth(
+                  context,
+                  c.maxWidth,
+                  minimumWidth: 160,
+                  maximum: 4,
+                ),
                 title: 'کتابخانه حقوقی',
                 value: fa(data.books.length),
                 unit: 'کتاب',
@@ -577,9 +651,12 @@ class Dashboard extends ConsumerWidget {
                 color: const Color(0xFFB79B63),
               ),
               StatTile(
-                width:
-                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
-                    (c.maxWidth > 650 ? 4 : 2),
+                width: adaptiveItemWidth(
+                  context,
+                  c.maxWidth,
+                  minimumWidth: 160,
+                  maximum: 4,
+                ),
                 title: 'مواد قانونی',
                 value: fa(data.laws.length),
                 unit: 'ماده',
@@ -587,9 +664,12 @@ class Dashboard extends ConsumerWidget {
                 color: const Color(0xFF7698A4),
               ),
               StatTile(
-                width:
-                    (c.maxWidth - (c.maxWidth > 650 ? 36 : 12)) /
-                    (c.maxWidth > 650 ? 4 : 2),
+                width: adaptiveItemWidth(
+                  context,
+                  c.maxWidth,
+                  minimumWidth: 160,
+                  maximum: 4,
+                ),
                 title: 'میانگین عملکرد شما',
                 value: prefs.history.isEmpty
                     ? '—'
@@ -665,7 +745,7 @@ class Dashboard extends ConsumerWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('من آماده ام'),
+                    Flexible(child: Text('من آماده ام')),
                     SizedBox(width: 35),
                     Icon(Icons.arrow_back, size: 18),
                   ],
@@ -815,30 +895,41 @@ class SectionTitle extends StatelessWidget {
   final String? action;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        height: 16,
-        width: 3,
-        decoration: BoxDecoration(
-          color: const Color(0xFF8BA379),
-          borderRadius: BorderRadius.circular(3),
+  Widget build(BuildContext context) {
+    final heading = Row(
+      children: [
+        Container(
+          height: 16,
+          width: 3,
+          decoration: BoxDecoration(
+            color: const Color(0xFF8BA379),
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ),
         ),
-      ),
-      if (action != null)
-        TextButton(
-          onPressed: onTap,
-          child: Text('$action  ‹', style: const TextStyle(fontSize: 11)),
-        ),
-    ],
-  );
+      ],
+    );
+    return action == null
+        ? heading
+        : AdaptivePair(
+            primary: heading,
+            secondary: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: onTap,
+                child: Text('$action  ‹', style: const TextStyle(fontSize: 11)),
+              ),
+            ),
+            minimumWidth: 420,
+            spacing: 4,
+          );
+  }
 }
 
 class ExamsPage extends ConsumerStatefulWidget {
@@ -928,11 +1019,13 @@ class ExamGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final columns = c.maxWidth > 1000
-          ? 3
-          : c.maxWidth > 570
-          ? 2
-          : 1;
+      final columns = adaptiveColumns(
+        context,
+        c.maxWidth,
+        minimumWidth: 290,
+        maximum: 3,
+        spacing: 14,
+      );
       return Wrap(
         spacing: 14,
         runSpacing: 14,
@@ -997,30 +1090,18 @@ class ExamGrid extends StatelessWidget {
                         style: const TextStyle(fontSize: 11, color: muted),
                       ),
                       const SizedBox(height: 22),
-                      Row(
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 10,
                         children: [
-                          const Icon(
-                            Icons.assignment_outlined,
-                            size: 16,
-                            color: muted,
-                          ),
-                          const SizedBox(width: 5),
                           Text(
                             '${fa(data.forExam(exam).length)} سوال',
                             style: const TextStyle(fontSize: 11, color: muted),
                           ),
-                          const SizedBox(width: 16),
-                          const Icon(
-                            Icons.timer_outlined,
-                            size: 16,
-                            color: muted,
-                          ),
-                          const SizedBox(width: 5),
                           Text(
                             '${fa(exam.minutes)} دقیقه',
                             style: const TextStyle(fontSize: 11, color: muted),
                           ),
-                          const Spacer(),
                           const Text(
                             'رایگان',
                             style: TextStyle(fontSize: 10, color: green),
@@ -1360,13 +1441,13 @@ class LibraryPage extends StatelessWidget {
       const SizedBox(height: 24),
       LayoutBuilder(
         builder: (context, c) {
-          final count = c.maxWidth > 1000
-              ? 4
-              : c.maxWidth > 650
-              ? 3
-              : c.maxWidth > 350
-              ? 2
-              : 1;
+          final count = adaptiveColumns(
+            context,
+            c.maxWidth,
+            minimumWidth: 210,
+            maximum: 4,
+            spacing: 16,
+          );
           return Wrap(
             spacing: 16,
             runSpacing: 20,

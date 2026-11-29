@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'adaptive.dart';
 import 'dart:math';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -185,25 +186,27 @@ class StudyHub extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.track_changes_rounded,
-                    color: studyGreen,
-                    size: 21,
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'هدف تمرکز امروز',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+              AdaptivePair(
+                primary: const Row(
+                  children: [
+                    Icon(
+                      Icons.track_changes_rounded,
+                      color: studyGreen,
+                      size: 21,
                     ),
-                  ),
-                  Text(
-                    '${fa(minutes)} از ${fa(study.dailyGoal)} دقیقه',
-                    style: const TextStyle(fontSize: 11, color: studyGreen),
-                  ),
-                ],
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'هدف تمرکز امروز',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                secondary: Text(
+                  '${fa(minutes)} از ${fa(study.dailyGoal)} دقیقه',
+                  style: const TextStyle(fontSize: 11, color: studyGreen),
+                ),
               ),
               const SizedBox(height: 17),
               Semantics(
@@ -291,7 +294,12 @@ class StudyHub extends ConsumerWidget {
         const SizedBox(height: 15),
         LayoutBuilder(
           builder: (context, c) {
-            final cols = c.maxWidth > 650 ? 3 : 2;
+            final cols = adaptiveColumns(
+              context,
+              c.maxWidth,
+              minimumWidth: 200,
+              maximum: 3,
+            );
             return Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -1076,21 +1084,15 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           ),
           const SizedBox(height: 18),
           StudyPanel(
-            child: Row(
-              children: [
-                const Icon(Icons.checklist_rounded, color: studyGreen),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '${fa(tasks.where((t) => t.done).length)} از ${fa(tasks.length)} برنامه انجام شده',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ),
-                Text(
-                  '${fa(tasks.fold<int>(0, (s, t) => s + t.minutes))} دقیقه',
-                  style: const TextStyle(color: studyGreen, fontSize: 12),
-                ),
-              ],
+            child: AdaptivePair(
+              primary: Text(
+                '${fa(tasks.where((t) => t.done).length)} از ${fa(tasks.length)} برنامه انجام شده',
+                style: const TextStyle(fontSize: 13),
+              ),
+              secondary: Text(
+                '${fa(tasks.fold<int>(0, (sum, t) => sum + t.minutes))} دقیقه',
+                style: const TextStyle(color: studyGreen, fontSize: 12),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -1308,8 +1310,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
           ),
           const SizedBox(height: 35),
           SizedBox(
-            width: 245,
-            height: 245,
+            width: min(245, MediaQuery.sizeOf(context).width - 80),
+            height: min(245, MediaQuery.sizeOf(context).width - 80),
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -1327,13 +1329,16 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                     Semantics(
                       label:
                           'زمان باقی مانده ${fa(clock.seconds ~/ 60)} دقیقه و ${fa(clock.seconds % 60)} ثانیه',
-                      child: Text(
-                        '${fa(clock.seconds ~/ 60)}:${fa((clock.seconds % 60).toString().padLeft(2, '0'))}',
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
-                          color: studyGreen,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${fa(clock.seconds ~/ 60)}:${fa((clock.seconds % 60).toString().padLeft(2, '0'))}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                            color: studyGreen,
+                          ),
                         ),
                       ),
                     ),

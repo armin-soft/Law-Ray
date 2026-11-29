@@ -19,6 +19,7 @@ class LegalReader extends ConsumerStatefulWidget {
 class _LegalReaderState extends ConsumerState<LegalReader> {
   int index = 0;
   bool controls = true;
+  double? previousViewportHeight;
   late double size;
   late String tone;
   bool speaking = false;
@@ -35,6 +36,16 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.laws.isNotEmpty) _record();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final height = MediaQuery.sizeOf(context).height;
+    if (height < 450 &&
+        (previousViewportHeight == null || previousViewportHeight! >= 450))
+      controls = false;
+    previousViewportHeight = height;
   }
 
   Future<void> _record() async {

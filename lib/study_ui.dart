@@ -105,7 +105,9 @@ Future<bool> studyConfirm(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
-        content: Text(text, style: const TextStyle(height: 2)),
+        content: SingleChildScrollView(
+          child: Text(text, style: const TextStyle(height: 2)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),

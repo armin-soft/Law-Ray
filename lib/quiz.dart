@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'adaptive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -483,30 +484,27 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                             ],
                           ),
                         ),
-                      Row(
-                        children: [
-                          const Icon(Icons.timer_outlined, color: muted),
-                          const SizedBox(width: 8),
-                          Semantics(
-                            label:
-                                'زمان باقی مانده ${fa(remaining ~/ 60)} دقیقه و ${fa(remaining % 60)} ثانیه',
-                            child: Text(
-                              '${fa(remaining ~/ 60)}:${fa((remaining % 60).toString().padLeft(2, '0'))}',
-                              textDirection: TextDirection.ltr,
-                              style: TextStyle(
-                                fontSize: 25,
-                                color: remaining < 30
-                                    ? const Color(0xFFBA7459)
-                                    : green,
-                              ),
+                      AdaptivePair(
+                        primary: Semantics(
+                          label:
+                              'زمان باقی مانده ${fa(remaining ~/ 60)} دقیقه و ${fa(remaining % 60)} ثانیه',
+                          child: Text(
+                            '${fa(remaining ~/ 60)}:${fa((remaining % 60).toString().padLeft(2, '0'))}',
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontSize: 25,
+                              color: remaining < 30
+                                  ? const Color(0xFFBA7459)
+                                  : green,
                             ),
                           ),
-                          const Spacer(),
-                          Text(
-                            'سوال ${fa(index + 1)} از ${fa(questions.length)}',
-                            style: const TextStyle(fontSize: 12, color: muted),
-                          ),
-                        ],
+                        ),
+                        secondary: Text(
+                          'سوال ${fa(index + 1)} از ${fa(questions.length)}',
+                          style: const TextStyle(fontSize: 12, color: muted),
+                        ),
+                        minimumWidth: 300,
+                        spacing: 4,
                       ),
                       const SizedBox(height: 15),
                       ClipRRect(
@@ -777,12 +775,15 @@ class ResultScreen extends ConsumerWidget {
                           Semantics(
                             label:
                                 'درصد پاسخ های صحیح ${fa(result.percent)} درصد',
-                            child: Text(
-                              '${fa(result.percent)}٪',
-                              style: const TextStyle(
-                                fontSize: 70,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF70935A),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${fa(result.percent)}٪',
+                                style: const TextStyle(
+                                  fontSize: 70,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF70935A),
+                                ),
                               ),
                             ),
                           ),
@@ -791,8 +792,10 @@ class ResultScreen extends ConsumerWidget {
                             style: TextStyle(color: muted, fontSize: 11),
                           ),
                           const SizedBox(height: 25),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 24,
+                            runSpacing: 16,
                             children: [
                               _resultStat('پاسخ صحیح', result.correct),
                               _resultStat(
