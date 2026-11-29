@@ -8,7 +8,7 @@ import 'package:partove_ghanoun/content_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final source = File('assets/data/content.json').readAsStringSync();
+  final source = File('test/fixtures/content.json').readAsStringSync();
   const endpoint = 'https://content.example.test/laws.json';
   late SharedPreferences prefs;
   setUp(() async {

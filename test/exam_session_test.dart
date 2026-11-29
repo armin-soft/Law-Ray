@@ -14,7 +14,7 @@ import 'package:partove_ghanoun/study_provider.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final data = Content.decode(
-    File('assets/data/content.json').readAsStringSync(),
+    File('test/fixtures/content.json').readAsStringSync(),
   );
   final now = DateTime.utc(2026, 11, 28, 10);
   late SharedPreferences prefs;

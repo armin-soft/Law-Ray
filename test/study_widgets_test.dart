@@ -25,7 +25,7 @@ class SilentSpeech extends SpeechService {
 
 void main() {
   final data = Content.decode(
-    File('assets/data/content.json').readAsStringSync(),
+    File('test/fixtures/content.json').readAsStringSync(),
   );
   Future<void> show(
     WidgetTester tester,
@@ -62,7 +62,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-5')));
     await tester.pumpAndSettle();
     expect(find.text('جعبه ابزار یادگیری'), findsOneWidget);
-    expect(find.text('نسل ۲۰۲۶'), findsOneWidget);
+    expect(find.text('ذخیره محلی'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('custom exam starts with a real question snapshot', (

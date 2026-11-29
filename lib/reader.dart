@@ -352,7 +352,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                               await SharePlus.instance.share(
                                 ShareParams(
                                   text:
-                                      '${law.title}\n${law.text}\n\n${law.folder} • گزیده آموزشی پرتوی قانون؛ پیش از استناد، نسخه رسمی بررسی شود.',
+                                      '${law.title}\n${law.text}\n\n${law.folder}\nارجاع: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}\n${law.sourceUrl}\nپیش از استناد، منبع و آخرین اصلاحات بررسی شود.',
                                 ),
                               );
                             }),
@@ -363,7 +363,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        'گزیده آموزشی است؛ جایگزین نسخه رسمی و آخرین اصلاحات قانون نیست.',
+                        'ارجاع منبع: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}\n${law.sourceUrl}\nمنبع و آخرین اصلاحات را پیش از استناد حقوقی بررسی کنید.',
                         style: TextStyle(
                           color: secondary,
                           fontSize: 11,

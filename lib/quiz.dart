@@ -715,7 +715,7 @@ class ResultScreen extends ConsumerWidget {
             onPressed: () => SharePlus.instance.share(
               ShareParams(
                 text:
-                    '${result.title}\nدرصد پاسخ صحیح: ${fa(result.percent)}٪\nپاسخ صحیح: ${fa(result.correct)} از ${fa(result.total)} سوال\nپرتوی قانون • کارنامه آموزشی بدون نمره منفی',
+                    '${result.title}\nدرصد پاسخ صحیح: ${fa(result.percentText)}٪\nپاسخ صحیح: ${fa(result.correct)} از ${fa(result.total)} سوال\nپرتوی قانون • کارنامه آموزشی بدون نمره منفی',
               ),
             ),
             icon: const Icon(Icons.ios_share_rounded),
@@ -775,11 +775,11 @@ class ResultScreen extends ConsumerWidget {
                           ),
                           Semantics(
                             label:
-                                'درصد پاسخ های صحیح ${fa(result.percent)} درصد',
+                                'درصد پاسخ های صحیح ${fa(result.percentText)} درصد',
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '${fa(result.percent)}٪',
+                                '${fa(result.percentText)}٪',
                                 style: const TextStyle(
                                   fontSize: 70,
                                   fontWeight: FontWeight.bold,
@@ -849,7 +849,7 @@ class ResultScreen extends ConsumerWidget {
                     onPressed: () => readAloud(
                       context,
                       ref,
-                      'درصد آزمون شما ${fa(result.percent)} درصد. ' +
+                      'درصد آزمون شما ${fa(result.percentText)} درصد. ' +
                           result.questions
                               .map(
                                 (q) =>
@@ -864,7 +864,7 @@ class ResultScreen extends ConsumerWidget {
                     _answerCard(context, ref, result.questions[i], i),
                   const SizedBox(height: 15),
                   const InfoBox(
-                    'درصد آزمون بر اساس تعداد پاسخ های صحیح از کل سوالات و بدون نمره منفی محاسبه میشود.',
+                    'فرمول: تعداد پاسخ صحیح تقسیم بر کل سوالات، ضرب در صد. بدون پاسخ در مخرج حساب میشود؛ نمره منفی اعمال نمیشود. درصد تا دو رقم اعشار گرد میشود.',
                   ),
                 ],
               ),
@@ -897,10 +897,12 @@ class ResultScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    a?.correct == true
+                    a?.selected == q.answer
                         ? Icons.check_circle_outline
                         : Icons.cancel_outlined,
-                    color: a?.correct == true ? green : const Color(0xFFBE8D73),
+                    color: a?.selected == q.answer
+                        ? green
+                        : const Color(0xFFBE8D73),
                     size: 23,
                   ),
                   const SizedBox(width: 10),
@@ -916,6 +918,16 @@ class ResultScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 15),
+              Text(
+                'ارجاع منبع: ${q.citation.isEmpty ? 'در این کارنامه ثبت نشده' : q.citation}',
+                style: const TextStyle(fontSize: 11, height: 2),
+              ),
+              if (q.sourceUrl.isNotEmpty)
+                SelectableText(
+                  q.sourceUrl,
+                  style: const TextStyle(fontSize: 11),
+                ),
               const SizedBox(height: 15),
               Text(
                 'پاسخ صحیح: ${q.options[q.answer]}',

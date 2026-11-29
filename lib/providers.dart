@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,7 +123,10 @@ final contentProvider = FutureProvider<Content>((ref) {
   final repository = ContentRepository(
     preferences: ref.read(preferencesProvider),
     endpoint: endpoint,
-    loadBundled: () => rootBundle.loadString('assets/data/content.json'),
+    requireProvenance: true,
+    loadBundled: () async => throw const FormatException(
+      'بانک محتوای دارای منبع هنوز وارد نشده است.',
+    ),
   );
   ref.onDispose(repository.close);
   return repository.load();

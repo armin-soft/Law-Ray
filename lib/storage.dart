@@ -6,3 +6,6 @@ final preferencesProvider = Provider<SharedPreferences>(
 );
 
 const activeExamKey = 'active_exam_v1';
+
+const importedContentKey = 'imported_content_v2';
+const pendingContentImportKey = 'content_import_pending_v1';

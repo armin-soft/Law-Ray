@@ -7,7 +7,7 @@ import 'package:partove_ghanoun/study_ui.dart' show persianDate;
 
 void main() {
   final content = Content.decode(
-    File('assets/data/content.json').readAsStringSync(),
+    File('test/fixtures/content.json').readAsStringSync(),
   );
   final now = DateTime(2026, 11, 28, 15);
   ExamResult result(DateTime date, bool correct) => ExamResult(

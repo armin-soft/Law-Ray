@@ -334,16 +334,24 @@ class StudyState {
   }
 }
 
-List<Question> mistakeQuestions(List<ExamResult> history) {
+List<Question> mistakeQuestions(
+  List<ExamResult> history, {
+  List<Question>? currentQuestions,
+}) {
   final latest = <int, Question?>{};
   final ordered = [...history]..sort((a, b) => b.date.compareTo(a.date));
   for (final record in ordered) {
     for (final q in record.questions) {
+      if (currentQuestions != null &&
+          !currentQuestions.any(
+            (current) => jsonEncode(current.toJson()) == jsonEncode(q.toJson()),
+          ))
+        continue;
       if (latest.containsKey(q.id)) continue;
       final answer = record.answers
           .where((a) => a.questionId == q.id)
           .firstOrNull;
-      latest[q.id] = answer?.correct == true ? null : q;
+      latest[q.id] = answer?.selected == q.answer ? null : q;
     }
   }
   return latest.values.whereType<Question>().toList();
@@ -353,7 +361,10 @@ class SubjectPerformance {
   const SubjectPerformance(this.subject, this.correct, this.attempts);
   final String subject;
   final int correct, attempts;
-  int get percent => attempts == 0 ? 0 : (correct / attempts * 100).round();
+  int get percent =>
+      attempts == 0 ? 0 : (correct * 200 + attempts) ~/ (2 * attempts);
+  String get percentText => ratioPercentText(correct, attempts);
+  double get fraction => attempts == 0 ? 0 : correct / attempts;
 }
 
 List<SubjectPerformance> subjectPerformance(List<ExamResult> history) {
@@ -362,13 +373,18 @@ List<SubjectPerformance> subjectPerformance(List<ExamResult> history) {
     for (final q in record.questions) {
       final t = totals.putIfAbsent(q.subject, () => [0, 0]);
       t[1]++;
-      if (record.answers.any((a) => a.questionId == q.id && a.correct)) t[0]++;
+      if (record.answers.any(
+        (a) => a.questionId == q.id && a.selected == q.answer,
+      ))
+        t[0]++;
     }
   }
   return totals.entries
       .map((e) => SubjectPerformance(e.key, e.value[0], e.value[1]))
       .toList()
-    ..sort((a, b) => a.percent.compareTo(b.percent));
+    ..sort(
+      (a, b) => (a.correct * b.attempts).compareTo(b.correct * a.attempts),
+    );
 }
 
 class BackupData {

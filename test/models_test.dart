@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:partove_ghanoun/models.dart';
 
 void main() {
-  final source = File('assets/data/content.json').readAsStringSync();
+  final source = File('test/fixtures/content.json').readAsStringSync();
   final content = Content.decode(source);
   test('Persian digits', () {
     expect(fa(2026), '۲۰۲۶');

@@ -21,7 +21,7 @@ class QuietAdaptiveSpeech extends SpeechService {
 
 void main() {
   final data = Content.decode(
-    File('assets/data/content.json').readAsStringSync(),
+    File('test/fixtures/content.json').readAsStringSync(),
   );
   Future<void> show(
     WidgetTester tester,

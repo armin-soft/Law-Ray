@@ -6,7 +6,7 @@ import 'package:partove_ghanoun/models.dart';
 
 void main() {
   final data = Content.decode(
-    File('assets/data/content.json').readAsStringSync(),
+    File('test/fixtures/content.json').readAsStringSync(),
   );
   final start = DateTime.utc(2026, 11, 28, 10);
   ExamDraft draft() => ExamDraft(

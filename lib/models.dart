@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'score.dart';
+export 'score.dart';
 
 String fa(Object value) =>
     value.toString().replaceAllMapped(RegExp(r'[0-9٠-٩]'), (match) {
@@ -40,9 +42,11 @@ class Question {
     required this.options,
     required this.answer,
     required this.explanation,
+    this.citation = '',
+    this.sourceUrl = '',
   });
   final int id;
-  final String subject, text, explanation;
+  final String subject, text, explanation, citation, sourceUrl;
   final List<String> options;
   final int answer;
   Map<String, dynamic> toJson() => {
@@ -52,6 +56,8 @@ class Question {
     'options': options,
     'answer': answer,
     'explanation': explanation,
+    'citation': citation,
+    'sourceUrl': sourceUrl,
   };
   factory Question.fromJson(Map<String, dynamic> json) {
     final options = List<String>.from(
@@ -70,6 +76,8 @@ class Question {
       options: options,
       answer: answer,
       explanation: persianText(json['explanation'] as String),
+      citation: persianText(json['citation'] as String? ?? ''),
+      sourceUrl: json['sourceUrl'] as String? ?? '',
     );
   }
 }
@@ -121,15 +129,19 @@ class Law {
     required this.title,
     required this.text,
     required this.note,
+    this.citation = '',
+    this.sourceUrl = '',
   });
   final int id;
-  final String folder, title, text, note;
+  final String folder, title, text, note, citation, sourceUrl;
   factory Law.fromJson(Map<String, dynamic> json) => Law(
     id: json['id'] as int,
     folder: persianText(json['folder'] as String),
     title: persianText(json['title'] as String),
     text: persianText(json['text'] as String),
     note: persianText(json['note'] as String),
+    citation: persianText(json['citation'] as String? ?? ''),
+    sourceUrl: json['sourceUrl'] as String? ?? '',
   );
 }
 
@@ -153,6 +165,50 @@ class LawBook {
   );
 }
 
+class ContentMetadata {
+  const ContentMetadata({
+    required this.id,
+    required this.title,
+    required this.publisher,
+    required this.asOf,
+    required this.sourceDescription,
+    required this.rights,
+  });
+  final String id, title, publisher, asOf, sourceDescription, rights;
+  factory ContentMetadata.fromJson(Map<String, dynamic> json) {
+    if (json['schemaVersion'] != 2 || json['kind'] != 'provided')
+      throw const FormatException(
+        'بانک محتوا باید نسخه دوم و از نوع محتوای وارد شده باشد.',
+      );
+    final metadata = ContentMetadata(
+      id: json['id'] as String,
+      title: persianText(json['title'] as String),
+      publisher: persianText(json['publisher'] as String),
+      asOf: json['asOf'] as String,
+      sourceDescription: persianText(json['sourceDescription'] as String),
+      rights: persianText(json['rights'] as String),
+    );
+    final date = DateTime.tryParse(metadata.asOf);
+    if (!RegExp(r'^[a-zA-Z0-9._-]{1,80}$').hasMatch(metadata.id) ||
+        date == null ||
+        date.year < 1900 ||
+        date.year > 2200 ||
+        metadata.asOf !=
+            '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}')
+      throw const FormatException('شناسه یا تاریخ بانک معتبر نیست.');
+    for (final field in [
+      metadata.title,
+      metadata.publisher,
+      metadata.sourceDescription,
+      metadata.rights,
+    ]) {
+      if (field.trim().isEmpty || field.length > 2000)
+        throw const FormatException('مشخصات منبع و مجوز محتوا باید کامل باشد.');
+    }
+    return metadata;
+  }
+}
+
 class Content {
   const Content({
     required this.questions,
@@ -161,16 +217,21 @@ class Content {
     required this.books,
     this.isRemote = false,
     this.isCached = false,
+    this.metadata,
+    this.isImported = false,
   });
   final List<Question> questions;
   final List<Exam> exams;
   final List<Law> laws;
   final List<LawBook> books;
-  final bool isRemote, isCached;
+  final bool isRemote, isCached, isImported;
+  final ContentMetadata? metadata;
   factory Content.decode(
     String source, {
     bool isRemote = false,
     bool isCached = false,
+    bool isImported = false,
+    bool requireProvenance = false,
   }) {
     final j = jsonDecode(source) as Map<String, dynamic>;
     final content = Content(
@@ -188,11 +249,12 @@ class Content {
           .toList(),
       isRemote: isRemote,
       isCached: isCached,
+      isImported: isImported,
+      metadata: j['metadata'] == null
+          ? null
+          : ContentMetadata.fromJson(j['metadata'] as Map<String, dynamic>),
     );
-    if (content.questions.isEmpty ||
-        content.exams.isEmpty ||
-        content.laws.isEmpty ||
-        content.books.isEmpty) {
+    if (content.questions.isEmpty && content.laws.isEmpty) {
       throw const FormatException('محتوا نباید خالی باشد.');
     }
     for (final ids in [
@@ -208,8 +270,63 @@ class Content {
       if (content.forExam(exam).isEmpty)
         throw const FormatException('آزمون بدون سوال.');
     }
+    for (final book in content.books) {
+      if (!content.laws.any((law) => law.folder == book.folder))
+        throw const FormatException('مجموعه بدون ماده قابل مطالعه است.');
+    }
+    if (requireProvenance) content.ensureUsable();
     return content;
   }
+  void ensureUsable() {
+    if (metadata == null)
+      throw const FormatException(
+        'بانک قابل استفاده باید مشخصات منبع، تاریخ و مجوز داشته باشد.',
+      );
+    if (questions.length > 10000 ||
+        laws.length > 20000 ||
+        exams.length > 1000 ||
+        books.length > 1000)
+      throw const FormatException('بانک محتوا بیش از حد بزرگ است.');
+    for (final citation in [
+      ...questions.map((q) => q.citation),
+      ...laws.map((l) => l.citation),
+    ]) {
+      if (citation.trim().isEmpty || citation.length > 2000)
+        throw const FormatException(
+          'هر سوال و ماده باید ارجاع منبع داشته باشد.',
+        );
+    }
+    for (final url in [
+      ...questions.map((q) => q.sourceUrl),
+      ...laws.map((l) => l.sourceUrl),
+    ]) {
+      if (url.isEmpty) continue;
+      final uri = Uri.tryParse(url);
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty)
+        throw const FormatException('نشانی منبع باید HTTPS باشد.');
+    }
+    for (final question in questions) {
+      if (question.text.trim().isEmpty ||
+          question.text.length > 20000 ||
+          question.subject.trim().isEmpty ||
+          question.options.any((o) => o.trim().isEmpty || o.length > 10000) ||
+          question.options.toSet().length != 4 ||
+          question.explanation.length > 20000)
+        throw const FormatException('متن یا گزینه های سوال معتبر نیست.');
+    }
+    for (final law in laws) {
+      if (law.title.trim().isEmpty ||
+          law.folder.trim().isEmpty ||
+          law.text.trim().isEmpty ||
+          law.text.length > 100000 ||
+          law.note.length > 100000)
+        throw const FormatException('ماده یا پوشه قانون معتبر نیست.');
+    }
+  }
+
   List<Question> forExam(Exam exam) => exam.subject == 'همه'
       ? questions
       : exam.subject == 'مرور'
@@ -254,8 +371,31 @@ class ExamResult {
   // Snapshot the questions so a remote content update cannot alter old answer keys.
   final List<Question> questions;
   final DateTime date;
-  int get correct => answers.where((a) => a.correct).length;
-  int get percent => total == 0 ? 0 : (correct / total * 100).round();
+  Score get score {
+    if (total != questions.length || total < 0)
+      throw const FormatException('تعداد سوالات کارنامه معتبر نیست.');
+    final indexed = {for (final q in questions) q.id: q};
+    if (indexed.length != total ||
+        answers.map((a) => a.questionId).toSet().length != answers.length ||
+        answers.length > total)
+      throw const FormatException('سوال یا پاسخ تکراری است.');
+    var correct = 0;
+    for (final answer in answers) {
+      final question = indexed[answer.questionId];
+      if (question == null || answer.selected < 0 || answer.selected > 3)
+        throw const FormatException('پاسخ متعلق به این کارنامه نیست.');
+      if (answer.selected == question.answer) correct++;
+    }
+    return Score(
+      correct: correct,
+      wrong: answers.length - correct,
+      unanswered: total - answers.length,
+    );
+  }
+
+  int get correct => score.correct;
+  int get percent => score.roundedPercent;
+  String get percentText => score.percentText;
   Map<String, dynamic> toJson() => {
     'sessionId': sessionId,
     'examId': examId,
@@ -263,18 +403,7 @@ class ExamResult {
     'total': total,
     'answers': answers.map((a) => a.toJson()).toList(),
     'date': date.toIso8601String(),
-    'questions': questions
-        .map(
-          (q) => {
-            'id': q.id,
-            'subject': q.subject,
-            'text': q.text,
-            'options': q.options,
-            'answer': q.answer,
-            'explanation': q.explanation,
-          },
-        )
-        .toList(),
+    'questions': questions.map((q) => q.toJson()).toList(),
   };
   factory ExamResult.fromJson(Map<String, dynamic> j) {
     final result = ExamResult(

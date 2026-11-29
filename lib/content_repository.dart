@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
+import 'storage.dart' show importedContentKey;
 
 const contentCacheKey = 'content_cache_v1';
 
@@ -14,17 +15,27 @@ class ContentRepository {
     required this.endpoint,
     http.Client? client,
     this.timeout = const Duration(seconds: 10),
+    this.requireProvenance = false,
   }) : _client = client ?? http.Client();
   final SharedPreferences preferences;
   final Future<String> Function() loadBundled;
   final String endpoint;
   final Duration timeout;
+  final bool requireProvenance;
   final http.Client _client;
   static const maxBytes = 2 * 1024 * 1024;
   void close() => _client.close();
   bool _secure(Uri uri) =>
       uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
   Future<Content> load() async {
+    final imported = preferences.getString(importedContentKey);
+    if (imported != null) {
+      return Content.decode(
+        imported,
+        isImported: true,
+        requireProvenance: true,
+      );
+    }
     if (endpoint.isNotEmpty) {
       final uri = Uri.tryParse(endpoint);
       if (uri == null || !_secure(uri))
@@ -37,7 +48,11 @@ class ContentRepository {
             throw TimeoutException('دریافت محتوا بیش از حد طول کشید.');
           },
         );
-        final content = Content.decode(text, isRemote: true);
+        final content = Content.decode(
+          text,
+          isRemote: true,
+          requireProvenance: requireProvenance,
+        );
         try {
           await preferences.setString(
             contentCacheKey,
@@ -53,14 +68,21 @@ class ContentRepository {
             preferences.getString(contentCacheKey) ?? 'null',
           );
           if (cached is Map && cached['endpoint'] == endpoint) {
-            return Content.decode(cached['body'] as String, isCached: true);
+            return Content.decode(
+              cached['body'] as String,
+              isCached: true,
+              requireProvenance: requireProvenance,
+            );
           }
         } on Object {
           /* A bad or foreign cache never blocks bundled content. */
         }
       }
     }
-    return Content.decode(await loadBundled());
+    return Content.decode(
+      await loadBundled(),
+      requireProvenance: requireProvenance,
+    );
   }
 
   Future<String> _download(Uri uri) async {

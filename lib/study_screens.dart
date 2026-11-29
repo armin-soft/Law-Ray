@@ -32,11 +32,16 @@ class StudyHub extends ConsumerWidget {
           )),
         )
         .length;
-    final mistakes = mistakeQuestions(prefs.history);
+    final mistakes = mistakeQuestions(
+      prefs.history,
+      currentQuestions: data.questions,
+    );
     final metrics = subjectPerformance(prefs.history);
     final minutes = study.focusedMinutes(now);
     final last = data.laws.where((l) => l.id == study.lastLawId).firstOrNull;
-    final suggestion = metrics.where((m) => m.percent < 70).firstOrNull;
+    final suggestion = metrics
+        .where((m) => m.correct * 100 < 70 * m.attempts)
+        .firstOrNull;
     final entries =
         <({String title, String subtitle, IconData icon, VoidCallback open})>[
           (
@@ -129,7 +134,7 @@ class StudyHub extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
-                      'نسل ۲۰۲۶',
+                      'ذخیره محلی',
                       style: TextStyle(color: Color(0xFFE4D6AD), fontSize: 10),
                     ),
                   ),
@@ -275,7 +280,7 @@ class StudyHub extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'در درس ${suggestion.subject}، دقت ثبت شده ${fa(suggestion.percent)} درصد است. مرور اشتباهات این درس را پیشنهاد میکنیم.',
+                    'در درس ${suggestion.subject}، دقت ثبت شده ${fa(suggestion.percentText)} درصد است. مرور اشتباهات این درس را پیشنهاد میکنیم.',
                     style: const TextStyle(fontSize: 12, height: 2.2),
                   ),
                   TextButton(
@@ -529,7 +534,9 @@ class _CustomExamScreenState extends State<CustomExamScreen> {
     final pool = widget.data.questions
         .where((q) => selected.isEmpty || selected.contains(q.subject))
         .toList();
-    final actual = count.clamp(1, min(pool.length, 500)).toInt();
+    final actual = pool.isEmpty
+        ? 0
+        : count.clamp(1, min(pool.length, 500)).toInt();
     return StudyScaffold(
       title: 'آزمون شخصی',
       child: Column(
@@ -618,28 +625,30 @@ class _CustomExamScreenState extends State<CustomExamScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: () {
-              final items = [...pool];
-              if (shuffle) items.shuffle(Random.secure());
-              final exam = Exam(
-                id: 'custom',
-                title: 'آزمون شخصی',
-                subtitle: 'آزمون ساخته شده توسط شما',
-                subject: 'همه',
-                level: 'شخصی',
-                minutes: minutes.round(),
-                color: 'green',
-                icon: 'Scale',
-              );
-              openStudyPage(
-                context,
-                QuizScreen(
-                  exam: exam,
-                  data: widget.data,
-                  questionOverride: items.take(actual).toList(),
-                ),
-              );
-            },
+            onPressed: pool.isEmpty
+                ? null
+                : () {
+                    final items = [...pool];
+                    if (shuffle) items.shuffle(Random.secure());
+                    final exam = Exam(
+                      id: 'custom',
+                      title: 'آزمون شخصی',
+                      subtitle: 'آزمون ساخته شده توسط شما',
+                      subject: 'همه',
+                      level: 'شخصی',
+                      minutes: minutes.round(),
+                      color: 'green',
+                      icon: 'Scale',
+                    );
+                    openStudyPage(
+                      context,
+                      QuizScreen(
+                        exam: exam,
+                        data: widget.data,
+                        questionOverride: items.take(actual).toList(),
+                      ),
+                    );
+                  },
             icon: const Icon(Icons.play_arrow_rounded),
             label: Text('شروع آزمون ${fa(actual)} سوالی'),
           ),
@@ -656,6 +665,7 @@ class MistakesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = mistakeQuestions(
       ref.watch(preferencesControllerProvider).history,
+      currentQuestions: data.questions,
     );
     return StudyScaffold(
       title: 'مرور اشتباهات',
@@ -817,6 +827,15 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.data.laws.isEmpty)
+      return const StudyScaffold(
+        title: 'مرور مواد',
+        child: StudyEmpty(
+          icon: Icons.menu_book_outlined,
+          title: 'ماده ای برای مرور وجود ندارد.',
+          message: 'ابتدا بانک محتوای دارای منبع وارد کنید.',
+        ),
+      );
     final done = index >= queue.length;
     final law = done ? widget.data.laws.first : queue[index];
     return StudyScaffold(
@@ -1832,7 +1851,7 @@ class InsightsScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '${fa(m.percent)}٪',
+                          '${fa(m.percentText)}٪',
                           style: const TextStyle(
                             color: studyGreen,
                             fontSize: 19,
@@ -1842,7 +1861,7 @@ class InsightsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     LinearProgressIndicator(
-                      value: m.percent / 100,
+                      value: m.fraction,
                       minHeight: 6,
                       color: studyGreen,
                       backgroundColor: const Color(0xFFEAF0E1),
@@ -2054,7 +2073,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       context,
                       title: 'پاک کردن محتوای ذخیره شده سرور؟',
                       text:
-                          'فقط نسخه آفلاین محتوای سرور حذف میشود؛ محتوای نمونه و اطلاعات شخصی باقی میمانند.',
+                          'فقط نسخه آفلاین سرور حذف میشود؛ بانک وارد شده و اطلاعات شخصی باقی میمانند.',
                     ))
                       return;
                     await ref.read(preferencesProvider).remove(contentCacheKey);

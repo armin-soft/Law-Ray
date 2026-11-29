@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
+import 'content_import.dart';
+import 'content_setup.dart';
 import 'providers.dart';
 import 'quiz.dart';
 import 'study_provider.dart';
@@ -26,7 +28,42 @@ const background = Color(0xFFF7F9F5);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
-  await recoverPendingBackup(preferences);
+  try {
+    await recoverPendingContentImport(preferences);
+    await recoverPendingBackup(preferences);
+  } on Object {
+    runApp(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'ذخیره یا بازیابی اطلاعات کامل نشد. برای جلوگیری از بازنویسی اطلاعات، ابتدا دوباره تلاش کنید.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        onPressed: main,
+                        child: const Text('تلاش دوباره'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   runApp(
     ProviderScope(
       overrides: [preferencesProvider.overrideWithValue(preferences)],
@@ -141,6 +178,17 @@ class _LearningShellState extends ConsumerState<LearningShell> {
     setState(() => page = value);
   }
 
+  void manageContent() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+        body: ContentSetupPanel(
+          current: ref.read(contentProvider).asData?.value,
+        ),
+      ),
+    ),
+  );
+
   Widget navigation({bool drawer = false}) => SingleChildScrollView(
     child: Column(
       children: [
@@ -218,6 +266,11 @@ class _LearningShellState extends ConsumerState<LearningShell> {
           ),
         ),
         ListTile(
+          leading: const Icon(Icons.source_outlined),
+          title: const Text('منبع و ورود محتوا'),
+          onTap: manageContent,
+        ),
+        ListTile(
           leading: const Icon(Icons.tune_rounded, size: 21),
           title: const Text('تنظیمات', style: TextStyle(fontSize: 12)),
           onTap: () => showSettings(context),
@@ -225,7 +278,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         const Padding(
           padding: EdgeInsets.all(18),
           child: Text(
-            'نسخه آموزشی ۲.۲.۱',
+            'نسخه ۲.۳.۰',
             style: TextStyle(color: muted, fontSize: 10),
           ),
         ),
@@ -253,6 +306,11 @@ class _LearningShellState extends ConsumerState<LearningShell> {
           : AppBar(
               title: const Brand(compact: true),
               actions: [
+                IconButton(
+                  tooltip: 'منبع و ورود محتوا',
+                  onPressed: manageContent,
+                  icon: const Icon(Icons.source_outlined),
+                ),
                 IconButton(
                   tooltip: 'جستجو',
                   icon: const Icon(Icons.search_rounded),
@@ -332,6 +390,11 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                                 ),
                               ),
                             IconButton(
+                              tooltip: 'منبع و ورود محتوا',
+                              onPressed: manageContent,
+                              icon: const Icon(Icons.source_outlined),
+                            ),
+                            IconButton(
                               tooltip: 'تنظیمات',
                               onPressed: () => showSettings(context),
                               icon: const Icon(Icons.tune_rounded),
@@ -393,25 +456,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                     child: content.when(
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (error, stack) => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.cloud_off_outlined,
-                              size: 45,
-                              color: muted,
-                            ),
-                            const SizedBox(height: 15),
-                            const Text('بارگذاری مطالب انجام نشد.'),
-                            const SizedBox(height: 15),
-                            FilledButton(
-                              onPressed: () => ref.invalidate(contentProvider),
-                              child: const Text('تلاش دوباره'),
-                            ),
-                          ],
-                        ),
-                      ),
+                      error: (error, stack) => const ContentSetupPanel(),
                       data: (data) => page == 3 || page == 4
                           ? LawDirectoryView(data: data, onlySaved: page == 4)
                           : SingleChildScrollView(
@@ -465,11 +510,9 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                                           vertical: 13,
                                         ),
                                         child: Text(
-                                          data.isRemote
-                                              ? 'محتوا از سرور دریافت شد • پرتوی قانون'
-                                              : data.isCached
-                                              ? 'نسخه آفلاین محتوای سرور • آخرین اصلاحات را بررسی کنید'
-                                              : 'نسخه نمونه آموزشی • جایگزین متن رسمی قانون نیست',
+                                          data.metadata == null
+                                              ? 'منبع این داده ثبت نشده است'
+                                              : '${data.isImported ? 'بانک وارد شده' : 'بانک دریافتی'} • ${data.metadata!.publisher} • تاریخ اعلام شده ${fa(data.metadata!.asOf)} • اعتبار حقوقی باید بررسی شود',
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(
                                             fontSize: 10,
@@ -542,6 +585,7 @@ class Dashboard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesControllerProvider);
+    final readCount = data.laws.where((l) => prefs.read.contains(l.id)).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -596,8 +640,9 @@ class Dashboard extends ConsumerWidget {
                       runSpacing: 10,
                       children: [
                         FilledButton.icon(
-                          onPressed: () =>
-                              openExam(context, data.exams.first, data),
+                          onPressed: data.exams.isEmpty
+                              ? null
+                              : () => openExam(context, data.exams.first, data),
                           icon: const Icon(Icons.arrow_back_rounded, size: 18),
                           label: const Text('شروع یادگیری و آزمون'),
                         ),
@@ -646,7 +691,7 @@ class Dashboard extends ConsumerWidget {
                 ),
                 title: 'کتابخانه حقوقی',
                 value: fa(data.books.length),
-                unit: 'کتاب',
+                unit: 'مجموعه',
                 icon: Icons.menu_book_outlined,
                 color: const Color(0xFFB79B63),
               ),
@@ -670,17 +715,15 @@ class Dashboard extends ConsumerWidget {
                   minimumWidth: 160,
                   maximum: 4,
                 ),
-                title: 'میانگین عملکرد شما',
-                value: prefs.history.isEmpty
-                    ? '—'
-                    : fa(
-                        (prefs.history.fold<int>(
-                                  0,
-                                  (sum, r) => sum + r.percent,
-                                ) /
-                                prefs.history.length)
-                            .round(),
-                      ),
+                title: 'درصد کل پاسخ های صحیح',
+                value: fa(
+                  prefs.history
+                      .fold<Score>(
+                        const Score(correct: 0, wrong: 0, unanswered: 0),
+                        (sum, r) => sum + r.score,
+                      )
+                      .percentText,
+                ),
                 unit: 'درصد',
                 icon: Icons.trending_up,
                 color: const Color(0xFFC08D73),
@@ -717,7 +760,7 @@ class Dashboard extends ConsumerWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'چالش امروز',
+                      'تمرین پیشنهادی',
                       style: TextStyle(fontSize: 12, color: Color(0xFFD7CCA6)),
                     ),
                   ),
@@ -725,7 +768,7 @@ class Dashboard extends ConsumerWidget {
               ),
               const SizedBox(height: 13),
               const Text(
-                'پنج دقیقه برای آینده ات',
+                'تمرین با بانک فعلی',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -743,7 +786,9 @@ class Dashboard extends ConsumerWidget {
                   backgroundColor: const Color(0xFFE2E8CB),
                   foregroundColor: ink,
                 ),
-                onPressed: () => openExam(context, data.exams.last, data),
+                onPressed: data.exams.isEmpty
+                    ? null
+                    : () => openExam(context, data.exams.last, data),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -763,7 +808,10 @@ class Dashboard extends ConsumerWidget {
           onTap: () => onNavigate(3),
         ),
         const SizedBox(height: 12),
-        LawTile(law: data.laws.first),
+        if (data.laws.isNotEmpty)
+          LawTile(law: data.laws.first)
+        else
+          const InfoBox('در بانک فعلی ماده قانونی وجود ندارد.'),
         const SizedBox(height: 22),
         Card(
           margin: EdgeInsets.zero,
@@ -775,7 +823,7 @@ class Dashboard extends ConsumerWidget {
                 const SizedBox(height: 20),
                 Semantics(
                   label:
-                      '${fa(prefs.read.length)} ماده مطالعه شده از هدف پنج ماده',
+                      '${fa(readCount)} ماده مطالعه شده از ${fa(data.laws.length)} ماده بانک',
                   child: SizedBox(
                     width: 115,
                     height: 115,
@@ -784,9 +832,9 @@ class Dashboard extends ConsumerWidget {
                       children: [
                         SizedBox.expand(
                           child: CircularProgressIndicator(
-                            value: (prefs.read.length / 5)
-                                .clamp(0, 1)
-                                .toDouble(),
+                            value: data.laws.isEmpty
+                                ? 0
+                                : readCount / data.laws.length,
                             strokeWidth: 7,
                             backgroundColor: const Color(0xFFECF1E5),
                             color: const Color(0xFF8FA778),
@@ -800,7 +848,7 @@ class Dashboard extends ConsumerWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${fa(prefs.read.length.clamp(0, 5))} از ۵',
+                                  '${fa(readCount)} از ${fa(data.laws.length)}',
                                   style: const TextStyle(
                                     fontSize: 24,
                                     color: green,
@@ -1002,7 +1050,7 @@ class _ExamsPageState extends ConsumerState<ExamsPage> {
                   style: const TextStyle(fontSize: 11, color: muted),
                 ),
                 trailing: Text(
-                  '${fa(result.percent)}٪',
+                  '${fa(result.percentText)}٪',
                   style: const TextStyle(fontSize: 21, color: green),
                 ),
                 onTap: () => Navigator.push(
@@ -1111,7 +1159,7 @@ class ExamGrid extends StatelessWidget {
                             style: const TextStyle(fontSize: 11, color: muted),
                           ),
                           const Text(
-                            'رایگان',
+                            'تمرین',
                             style: TextStyle(fontSize: 10, color: green),
                           ),
                         ],
@@ -1227,7 +1275,7 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
               ),
               const SizedBox(height: 14),
               const InfoBox(
-                'گزیده آموزشی است؛ برای استناد، آخرین نسخه رسمی قانون را بررسی کنید.',
+                'منبع هر ماده و تاریخ بانک را بررسی کنید؛ ورود فایل به معنی تایید رسمی یا به روز بودن قانون نیست.',
               ),
               const SizedBox(height: 18),
               TextField(
@@ -1444,7 +1492,7 @@ class LibraryPage extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const InfoBox(
-        'کتابچه های آموزشی شامل متن مواد و توضیح آموزشی هستند. دریافت و اشتراک فایل با قالب متنی انجام میشود.',
+        'این مجموعه ها از مواد همین بانک ساخته میشوند؛ فایل کامل کتاب نیستند. خروجی اشتراک، فایل متنی مواد همراه با ارجاع منبع است.',
       ),
       const SizedBox(height: 24),
       LayoutBuilder(
@@ -1575,13 +1623,13 @@ class LibraryPage extends StatelessWidget {
                                     ),
                                   ),
                                   child: const Text(
-                                    'مطالعه کتاب',
+                                    'مطالعه مجموعه',
                                     style: TextStyle(fontSize: 11),
                                   ),
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'دریافت و اشتراک فایل کتاب',
+                                tooltip: 'دریافت و اشتراک مجموعه متنی',
                                 icon: const Icon(
                                   Icons.download_outlined,
                                   size: 20,
@@ -1618,10 +1666,13 @@ Future<void> shareBook(BuildContext context, LawBook book, Content data) async {
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}/${book.id}.txt');
     final content =
-        '${book.title}\n${book.author}\nمحتوای نمونه آموزشی؛ جایگزین قانون رسمی نیست.\n\n' +
+        '${book.title}\n${book.author}\nبانک: ${data.metadata?.title ?? 'منبع ثبت نشده'}\nارائه دهنده: ${data.metadata?.publisher ?? 'ثبت نشده'}\nاین فایل مجموعه متنی مواد بانک است، نه فایل کتاب تجاری.\n\n' +
         data.laws
             .where((l) => l.folder == book.folder)
-            .map((l) => '${l.title}\n${l.text}\nتوضیح آموزشی: ${l.note}')
+            .map(
+              (l) =>
+                  '${l.title}\n${l.text}\nتوضیح ارائه دهنده: ${l.note}\nارجاع: ${l.citation.isEmpty ? 'ثبت نشده' : l.citation}\n${l.sourceUrl}',
+            )
             .join('\n\n');
     await file.writeAsString('\uFEFF$content');
     await SharePlus.instance.share(
