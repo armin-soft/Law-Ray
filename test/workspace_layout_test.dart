@@ -108,14 +108,17 @@ void main() {
       expect(tester.takeException(), isNull);
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 1.5);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       await tester.runAsync(() async {
-        final output = File('build/ui-previews/${entry.name}.png');
-        await output.parent.create(recursive: true);
-        await output.writeAsBytes(bytes!.buffer.asUint8List());
+        final image = await boundary.toImage(pixelRatio: 1.5);
+        try {
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          final output = File('build/ui-previews/${entry.name}.png');
+          await output.parent.create(recursive: true);
+          await output.writeAsBytes(bytes!.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
       });
-      image.dispose();
     });
   }
 }
