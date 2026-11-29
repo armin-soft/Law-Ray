@@ -715,9 +715,11 @@ class Dashboard extends ConsumerWidget {
                     size: 21,
                   ),
                   SizedBox(width: 8),
-                  Text(
-                    'چالش امروز',
-                    style: TextStyle(fontSize: 12, color: Color(0xFFD7CCA6)),
+                  Expanded(
+                    child: Text(
+                      'چالش امروز',
+                      style: TextStyle(fontSize: 12, color: Color(0xFFD7CCA6)),
+                    ),
                   ),
                 ],
               ),
