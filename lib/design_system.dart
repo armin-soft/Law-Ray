@@ -160,7 +160,7 @@ class WorkspaceHero extends StatelessWidget {
                       children: [
                         Expanded(flex: 3, child: copy),
                         const SizedBox(width: 28),
-                        const Expanded(
+                        Expanded(
                           child: AspectRatio(
                             aspectRatio: 1,
                             child: ExcludeSemantics(
