@@ -317,6 +317,21 @@ class Content {
           question.explanation.length > 20000)
         throw const FormatException('متن یا گزینه های سوال معتبر نیست.');
     }
+    for (final exam in exams) {
+      if (forExam(exam).length > 500 ||
+          exam.id.trim().isEmpty ||
+          exam.title.trim().isEmpty ||
+          exam.title.length > 160)
+        throw const FormatException(
+          'آزمون باید عنوان معتبر و حداکثر پانصد سوال داشته باشد.',
+        );
+    }
+    for (final book in books) {
+      if (book.id.trim().isEmpty ||
+          book.title.trim().isEmpty ||
+          book.author.trim().isEmpty)
+        throw const FormatException('مشخصات مجموعه متنی کامل نیست.');
+    }
     for (final law in laws) {
       if (law.title.trim().isEmpty ||
           law.folder.trim().isEmpty ||

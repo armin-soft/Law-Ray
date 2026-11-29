@@ -512,7 +512,11 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                                         child: Text(
                                           data.metadata == null
                                               ? 'منبع این داده ثبت نشده است'
-                                              : '${data.isImported ? 'بانک وارد شده' : 'بانک دریافتی'} • ${data.metadata!.publisher} • تاریخ اعلام شده ${fa(data.metadata!.asOf)} • اعتبار حقوقی باید بررسی شود',
+                                              : '${data.isImported
+                                                    ? 'بانک وارد شده'
+                                                    : data.isCached
+                                                    ? 'نسخه آفلاین سرور'
+                                                    : 'بانک دریافتی'} • ${data.metadata!.publisher} • تاریخ اعلام شده ${fa(data.metadata!.asOf)} • اعتبار حقوقی باید بررسی شود',
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(
                                             fontSize: 10,

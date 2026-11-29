@@ -110,19 +110,19 @@ class StudyHub extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Icon(
                     Icons.auto_awesome_outlined,
                     color: studyGold,
                     size: 21,
                   ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'مسیر شخصی یادگیری',
-                      style: TextStyle(color: Color(0xFFD9E5CC), fontSize: 12),
-                    ),
+                  const Text(
+                    'مسیر شخصی یادگیری',
+                    style: TextStyle(color: Color(0xFFD9E5CC), fontSize: 12),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(

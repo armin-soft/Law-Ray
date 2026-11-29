@@ -338,14 +338,14 @@ List<Question> mistakeQuestions(
   List<ExamResult> history, {
   List<Question>? currentQuestions,
 }) {
+  final currentKeys = currentQuestions
+      ?.map((q) => jsonEncode(q.toJson()))
+      .toSet();
   final latest = <int, Question?>{};
   final ordered = [...history]..sort((a, b) => b.date.compareTo(a.date));
   for (final record in ordered) {
     for (final q in record.questions) {
-      if (currentQuestions != null &&
-          !currentQuestions.any(
-            (current) => jsonEncode(current.toJson()) == jsonEncode(q.toJson()),
-          ))
+      if (currentKeys != null && !currentKeys.contains(jsonEncode(q.toJson())))
         continue;
       if (latest.containsKey(q.id)) continue;
       final answer = record.answers
