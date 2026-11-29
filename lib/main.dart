@@ -21,11 +21,11 @@ import 'exam_resume_card.dart';
 import 'study_ui.dart';
 import 'study_models.dart' show matchesSearch;
 
-const ink = Color(0xFF203D33);
-const green = Color(0xFF1B604B);
-const muted = Color(0xFF54675F);
-const border = Color(0xFFDFE7E1);
-const background = Color(0xFFF4F7F5);
+const ink = StudioColors.ink;
+const green = StudioColors.jade;
+const muted = StudioColors.muted;
+const border = StudioColors.line;
+const background = StudioColors.canvas;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,7 +121,7 @@ class PartoveGhanounApp extends ConsumerWidget {
               displayColor: ink,
             ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
+          backgroundColor: background,
           foregroundColor: ink,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -171,8 +171,8 @@ class PartoveGhanounApp extends ConsumerWidget {
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFE3EFE8),
+          backgroundColor: StudioColors.navy,
+          indicatorColor: StudioColors.gold,
           labelTextStyle: WidgetStateProperty.resolveWith(
             (states) => TextStyle(
               fontFamily: 'Vazirmatn',
@@ -180,7 +180,9 @@ class PartoveGhanounApp extends ConsumerWidget {
               fontWeight: states.contains(WidgetState.selected)
                   ? FontWeight.w700
                   : FontWeight.w500,
-              color: states.contains(WidgetState.selected) ? green : muted,
+              color: states.contains(WidgetState.selected)
+                  ? Colors.white
+                  : StudioColors.onDark,
             ),
           ),
         ),
@@ -328,99 +330,132 @@ class _LearningShellState extends ConsumerState<LearningShell> {
   }
 
   Widget navigation({bool drawer = false}) => SingleChildScrollView(
-    child: Column(
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 35, 20, 35),
-          child: Brand(),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 15),
-          child: Text(
-            'فضای یادگیری شما',
-            style: TextStyle(fontSize: 11, color: muted),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(10, 30, 10, 32),
+            child: Brand(onDark: true),
           ),
-        ),
-        for (var i = 0; i < titles.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            child: ListTile(
-              key: ValueKey('nav-$i'),
-              selected: page == i,
-              selectedTileColor: const Color(0xFFECF3E8),
-              selectedColor: green,
-              textColor: muted,
-              iconColor: muted,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(9),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Text(
+              'فضای کار',
+              style: TextStyle(
+                color: StudioColors.onDark,
+                fontSize: 12,
+                height: 1.8,
               ),
-              leading: Icon(navIcons[i], size: 23),
-              title: Text(titles[i], style: const TextStyle(fontSize: 13)),
-              onTap: () {
-                go(i);
-                if (drawer) Navigator.pop(context);
-              },
             ),
           ),
-        const SizedBox(height: 24),
-        Container(
-          margin: const EdgeInsets.all(18),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5E9),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.headphones_outlined, color: muted, size: 22),
-                  SizedBox(width: 9),
-                  Flexible(
-                    child: Text(
-                      'برای همه، بدون مانع',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'یادگیری با شنیدن؛ همراه شما در هر قدم از مسیر حقوق',
-                style: TextStyle(color: muted, fontSize: 11, height: 2),
-              ),
-              TextButton(
-                onPressed: () => showSettings(context),
-                child: const Text(
-                  'دستیار صوتی و دسترس پذیری',
-                  style: TextStyle(fontSize: 10),
+          for (var i = 0; i < titles.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                key: ValueKey('nav-$i'),
+                selected: page == i,
+                selectedTileColor: const Color(0xFF294A4D),
+                selectedColor: StudioColors.gold,
+                textColor: StudioColors.onDark,
+                iconColor: StudioColors.onDark,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 3,
+                ),
+                leading: Icon(navIcons[i], size: 22),
+                title: Text(
+                  titles[i],
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: page == i ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+                onTap: () {
+                  go(i);
+                  if (drawer) Navigator.pop(context);
+                },
               ),
-            ],
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+            child: Divider(color: Color(0xFF365058)),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.source_outlined),
-          title: const Text('منبع و ورود محتوا'),
-          onTap: manageContent,
-        ),
-        ListTile(
-          leading: const Icon(Icons.tune_rounded, size: 21),
-          title: const Text('تنظیمات', style: TextStyle(fontSize: 12)),
-          onTap: () => showSettings(context),
-        ),
-        const Padding(
-          padding: EdgeInsets.all(18),
-          child: Text(
-            'نسخه ۲.۵.۰',
-            style: TextStyle(color: muted, fontSize: 10),
+          ListTile(
+            textColor: StudioColors.onDark,
+            iconColor: StudioColors.onDark,
+            leading: const Icon(Icons.source_outlined, size: 21),
+            title: const Text(
+              'منبع و ورود محتوا',
+              style: TextStyle(fontSize: 13),
+            ),
+            onTap: () {
+              if (drawer) Navigator.pop(context);
+              manageContent();
+            },
           ),
-        ),
-      ],
+          ListTile(
+            textColor: StudioColors.onDark,
+            iconColor: StudioColors.onDark,
+            leading: const Icon(Icons.tune_rounded, size: 21),
+            title: const Text(
+              'تنظیمات و دسترس پذیری',
+              style: TextStyle(fontSize: 13),
+            ),
+            onTap: () {
+              if (drawer) Navigator.pop(context);
+              showSettings(context);
+            },
+          ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(8, 24, 8, 10),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF203E44),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  color: StudioColors.gold,
+                  size: 20,
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'فضای شخصی شما',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'یادداشت ها و سوابق در همین دستگاه نگهداری میشوند.',
+                  style: TextStyle(
+                    color: StudioColors.onDark,
+                    fontSize: 12,
+                    height: 2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.all(18),
+            child: Text(
+              'پرتوی قانون • نسخه ۲.۶.۰',
+              style: TextStyle(color: StudioColors.onDark, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
     ),
   );
   @override
@@ -443,7 +478,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
           drawer: sideNavigation
               ? null
               : Drawer(
-                  backgroundColor: Colors.white,
+                  backgroundColor: StudioColors.navy,
                   child: SafeArea(child: navigation(drawer: true)),
                 ),
           appBar: sideNavigation
@@ -454,7 +489,10 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                     IconButton(
                       tooltip: 'منبع و ورود محتوا',
                       onPressed: manageContent,
-                      icon: const Icon(Icons.source_outlined),
+                      icon: const Icon(
+                        Icons.source_outlined,
+                        color: StudioColors.onDark,
+                      ),
                     ),
                     IconButton(
                       tooltip: 'جستجو',
@@ -470,23 +508,40 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                 ),
           bottomNavigationBar: sideNavigation
               ? null
-              : NavigationBar(
-                  labelBehavior: viewport.width < 350 || scale > 1.3
-                      ? NavigationDestinationLabelBehavior.alwaysHide
-                      : NavigationDestinationLabelBehavior.alwaysShow,
-                  selectedIndex: const [0, 1, 2, 3, 5].contains(page)
-                      ? const [0, 1, 2, 3, 5].indexOf(page)
-                      : 3,
-                  onDestinationSelected: (i) => go(const [0, 1, 2, 3, 5][i]),
-                  backgroundColor: Colors.white,
-                  indicatorColor: const Color(0xFFEAF2E4),
-                  destinations: List.generate(
-                    5,
-                    (i) => NavigationDestination(
-                      key: ValueKey('nav-${const [0, 1, 2, 3, 5][i]}'),
-                      tooltip: titles[const [0, 1, 2, 3, 5][i]],
-                      icon: Icon(navIcons[const [0, 1, 2, 3, 5][i]]),
-                      label: titles[const [0, 1, 2, 3, 5][i]],
+              : SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: NavigationBar(
+                        labelBehavior: viewport.width < 350 || scale > 1.3
+                            ? NavigationDestinationLabelBehavior.alwaysHide
+                            : NavigationDestinationLabelBehavior.alwaysShow,
+                        selectedIndex: const [0, 1, 2, 3, 5].contains(page)
+                            ? const [0, 1, 2, 3, 5].indexOf(page)
+                            : 3,
+                        onDestinationSelected: (i) =>
+                            go(const [0, 1, 2, 3, 5][i]),
+                        backgroundColor: StudioColors.navy,
+                        indicatorColor: StudioColors.gold,
+                        destinations: List.generate(
+                          5,
+                          (i) => NavigationDestination(
+                            key: ValueKey('nav-${const [0, 1, 2, 3, 5][i]}'),
+                            tooltip: titles[const [0, 1, 2, 3, 5][i]],
+                            icon: Icon(
+                              navIcons[const [0, 1, 2, 3, 5][i]],
+                              color: StudioColors.onDark,
+                            ),
+                            selectedIcon: Icon(
+                              navIcons[const [0, 1, 2, 3, 5][i]],
+                              color: StudioColors.navy,
+                            ),
+                            label: titles[const [0, 1, 2, 3, 5][i]],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -497,18 +552,29 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                   SizedBox(
                     width: 88,
                     child: ColoredBox(
-                      color: Colors.white,
+                      color: StudioColors.navy,
                       child: Column(
                         children: [
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Image(
-                              image: AssetImage(
-                                'assets/branding/brand-mark.png',
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(12),
+                                ),
                               ),
-                              width: 40,
-                              height: 40,
-                              excludeFromSemantics: true,
+                              child: Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Image(
+                                  image: AssetImage(
+                                    'assets/branding/brand-mark.png',
+                                  ),
+                                  width: 40,
+                                  height: 40,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
                             ),
                           ),
                           Expanded(
@@ -528,23 +594,34 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                                         onPressed: () => go(i),
                                         style: IconButton.styleFrom(
                                           backgroundColor: page == i
-                                              ? const Color(0xFFEAF2E4)
+                                              ? const Color(0xFF294A4D)
                                               : Colors.transparent,
                                           minimumSize: const Size(56, 56),
                                         ),
-                                        icon: Icon(navIcons[i], color: green),
+                                        icon: Icon(
+                                          navIcons[i],
+                                          color: page == i
+                                              ? StudioColors.gold
+                                              : StudioColors.onDark,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 IconButton(
                                   tooltip: 'منبع و ورود محتوا',
                                   onPressed: manageContent,
-                                  icon: const Icon(Icons.source_outlined),
+                                  icon: const Icon(
+                                    Icons.source_outlined,
+                                    color: StudioColors.onDark,
+                                  ),
                                 ),
                                 IconButton(
                                   tooltip: 'تنظیمات',
                                   onPressed: () => showSettings(context),
-                                  icon: const Icon(Icons.tune_rounded),
+                                  icon: const Icon(
+                                    Icons.tune_rounded,
+                                    color: StudioColors.onDark,
+                                  ),
                                 ),
                               ],
                             ),
@@ -557,10 +634,13 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                   Container(
                     width: 260,
                     decoration: const BoxDecoration(
-                      color: Colors.white,
+                      color: StudioColors.navy,
                       border: Border(left: BorderSide(color: border)),
                     ),
-                    child: Material(color: Colors.white, child: navigation()),
+                    child: Material(
+                      color: StudioColors.navy,
+                      child: navigation(),
+                    ),
                   ),
                 Expanded(
                   child: Column(
@@ -618,33 +698,14 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
                                         children: [
-                                          Text(
-                                            'هر روز، یک قدم به تسلط نزدیک تر',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: muted,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
+                                          WorkspaceHeading(
                                             page == 0
-                                                ? 'سلام، به پرتوی قانون خوش آمدید ✦'
+                                                ? 'میز کار حقوقی'
                                                 : titles[page],
-                                            style: const TextStyle(
-                                              fontSize: 23,
-                                              fontWeight: FontWeight.bold,
-                                              height: 1.6,
+                                            subtitle: persianDate(
+                                              DateTime.now(),
                                             ),
                                           ),
-                                          const SizedBox(height: 8),
-                                          const Text(
-                                            'همراه مسیر یادگیری و موفقیت حقوقی شما',
-                                            style: TextStyle(
-                                              color: muted,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 25),
                                           if (page == 0)
                                             SearchEntryBar(data: data),
                                           if (page == 0)
@@ -697,17 +758,26 @@ class _LearningShellState extends ConsumerState<LearningShell> {
 }
 
 class Brand extends StatelessWidget {
-  const Brand({super.key, this.compact = false});
-  final bool compact;
+  const Brand({super.key, this.compact = false, this.onDark = false});
+  final bool compact, onDark;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Image.asset(
-        'assets/branding/brand-mark.png',
-        width: compact ? 32 : 42,
-        height: compact ? 36 : 48,
-        excludeFromSemantics: true,
+      Container(
+        padding: EdgeInsets.all(onDark ? 7 : 0),
+        decoration: onDark
+            ? BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              )
+            : null,
+        child: Image.asset(
+          'assets/branding/brand-mark.png',
+          width: compact ? 30 : 38,
+          height: compact ? 34 : 42,
+          excludeFromSemantics: true,
+        ),
       ),
       SizedBox(width: compact ? 8 : 12),
       Flexible(
@@ -720,15 +790,19 @@ class Brand extends StatelessWidget {
               maxLines: compact ? 1 : null,
               overflow: compact ? TextOverflow.ellipsis : null,
               style: TextStyle(
-                color: ink,
-                fontSize: compact ? 18 : 23,
-                fontWeight: FontWeight.bold,
+                color: onDark ? Colors.white : ink,
+                fontSize: compact ? 18 : 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (!compact)
-              const Text(
-                'روشنای مسیر یادگیری',
-                style: TextStyle(color: muted, fontSize: 10),
+              Text(
+                'فضای یادگیری حقوق',
+                style: TextStyle(
+                  color: onDark ? StudioColors.onDark : muted,
+                  fontSize: 12,
+                  height: 1.9,
+                ),
               ),
           ],
         ),
@@ -751,9 +825,8 @@ class Dashboard extends ConsumerWidget {
         ExamResumeCard(data: data),
         WorkspaceHero(
           eyebrow: 'از مطالعه تا تمرین',
-          title: 'هر روز، یک قدم\nروشن تر از دیروز.',
-          description:
-              'مواد بانک خود را مطالعه کنید، آموخته ها را در آزمون بسنجید و مسیر پیشرفت خود را نگه دارید.',
+          title: 'دانسته ها را به کار بگیرید.',
+          description: 'مطالعه و تمرین، با محتوای بانک شما.',
           actions: [
             FilledButton.icon(
               style: FilledButton.styleFrom(

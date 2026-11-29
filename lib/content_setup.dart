@@ -103,6 +103,14 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
     final settings = ref.watch(preferencesControllerProvider);
     final now = DateTime.now();
     final minutes = study.focusedMinutes(now);
+    final focus = ref.watch(
+      focusClockProvider.select(
+        (clock) => (
+          running: clock.running,
+          paused: !clock.running && clock.id.isNotEmpty && !clock.completed,
+        ),
+      ),
+    );
     final todayTasks = study.tasks.where((t) => t.day == dayKey(now));
     final completed = todayTasks.where((t) => t.done).length;
     final bank = Card(
@@ -208,16 +216,84 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
           ),
         ),
       );
+    final bankSummary = Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0EEE4),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE1DECF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Icon(
+            Icons.folder_open_rounded,
+            color: StudioColors.jade,
+            size: 30,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            metadata == null
+                ? 'بانک محتوای دارای منبع وارد نشده است'
+                : metadata.title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              height: 1.9,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            metadata == null
+                ? 'برای مطالعه قوانین و آزمون ها، فایل بانک خود را اضافه کنید.'
+                : 'ارائه دهنده: ${metadata.publisher}\nتاریخ اعلام شده: ${fa(metadata.asOf)}',
+            style: const TextStyle(
+              fontSize: 13,
+              height: 2,
+              color: StudioColors.muted,
+            ),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: busy ? null : _import,
+            icon: const Icon(Icons.add_rounded, size: 19),
+            label: Text(busy ? 'در حال ورود...' : 'ورود محتوای مطالعه'),
+          ),
+          TextButton(
+            onPressed: () => openStudyPage(
+              context,
+              Scaffold(
+                appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+                body: ContentSetupPanel(
+                  current: widget.current,
+                  manageOnly: true,
+                ),
+              ),
+            ),
+            child: const Text('جزئیات منبع و راهنمای ورود'),
+          ),
+          const Divider(height: 24),
+          const Text(
+            'مشخصات فایل، اعلام ارائه دهنده است؛ تایید حقوقی یا تضمین آخرین اصلاحات نیست.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 2,
+              color: StudioColors.muted,
+            ),
+          ),
+        ],
+      ),
+    );
     final tools = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const WorkspaceHeading(
           'میز مطالعه شما',
-          subtitle: 'یک کار مشخص انتخاب کنید؛ ادامه مسیر را خودتان میسازید.',
+          subtitle: 'ابزارهای روزمره، کنار هم.',
         ),
         WorkspaceGrid(
           maximum: 2,
-          minimumWidth: 210,
+          minimumWidth: 138,
           children: [
             WorkspaceToolCard(
               title: 'یادداشت های من',
@@ -296,22 +372,24 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SearchEntryBar(data: widget.current ?? emptySearchContent),
-              WorkspaceHeading(
-                study.name.isEmpty
-                    ? 'فضای یادگیری شما'
+              WorkspaceIdentity(
+                title: study.name.isEmpty
+                    ? 'میز کار شما'
                     : '${study.name}، خوش آمدید',
                 subtitle: persianDate(now),
-                trailing: const Chip(
-                  avatar: Icon(Icons.lock_outline_rounded, size: 17),
-                  label: Text('ذخیره در این دستگاه'),
-                ),
+                onProfile: () => editProfile(context, ref),
               ),
+              SearchEntryBar(data: widget.current ?? emptySearchContent),
               WorkspaceHero(
-                eyebrow: 'پرتوی قانون • همراه مطالعه حقوق',
-                title: 'مطالعه روشن.\nمسیر منظم.',
-                description:
-                    'یادداشت، برنامه ریزی و تمرکز؛ ابزارهایی واقعی برای پیش بردن مطالعه، با ریتم خودتان.',
+                eyebrow: focus.running
+                    ? 'جلسه تمرکز فعال'
+                    : focus.paused
+                    ? 'جلسه متوقف شده'
+                    : 'فضای شخصی مطالعه',
+                title: focus.running
+                    ? 'مطالعه شما ادامه دارد.'
+                    : 'یک قدم، با تمرکز.',
+                description: 'زمانی برای یادگیری، با ریتم خودتان.',
                 actions: [
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -322,21 +400,16 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                         ? null
                         : () => openStudyPage(context, const FocusScreen()),
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('شروع یک جلسه تمرکز'),
-                  ),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => openStudyPage(context, const PlannerScreen()),
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    child: const Text('برنامه امروز من'),
+                    label: Text(
+                      focus.running || focus.paused
+                          ? 'ادامه جلسه تمرکز'
+                          : 'شروع تمرکز',
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
-              WorkspaceGrid(
-                minimumWidth: 145,
-                maximum: 3,
+              WorkspaceMetricStrip(
                 children: [
                   WorkspaceMetric(
                     value: fa(minutes),
@@ -367,7 +440,11 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                   if (!split)
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [tools, const SizedBox(height: 28), bank],
+                      children: [
+                        tools,
+                        const SizedBox(height: 24),
+                        bankSummary,
+                      ],
                     );
                   return Row(
                     key: const ValueKey('workspace-two-pane'),
@@ -375,7 +452,7 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                     children: [
                       Expanded(flex: 2, child: tools),
                       const SizedBox(width: 24),
-                      Expanded(child: bank),
+                      Expanded(child: bankSummary),
                     ],
                   );
                 },

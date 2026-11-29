@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'models.dart';
+import 'design_system.dart';
 import 'providers.dart';
 import 'reader.dart';
 import 'quiz.dart';
@@ -57,9 +58,9 @@ class SearchEntryBar extends StatelessWidget {
     child: Semantics(
       button: true,
       child: Material(
-        color: Theme.of(context).colorScheme.surface,
+        color: const Color(0xFFEBEEE8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: Theme.of(context).dividerColor),
         ),
         clipBehavior: Clip.antiAlias,
@@ -67,19 +68,23 @@ class SearchEntryBar extends StatelessWidget {
           key: const ValueKey('global-search-entry'),
           onTap: () => showAdaptiveSearch(context, data),
           child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
             child: Row(
               children: [
-                Icon(Icons.search_rounded),
+                Icon(Icons.search_rounded, color: StudioColors.jade, size: 22),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'جستجو در قوانین و یادداشت های من',
+                    'جستجو در محتوای شما',
                     style: TextStyle(fontSize: 14, height: 1.8),
                   ),
                 ),
                 SizedBox(width: 8),
-                Icon(Icons.arrow_back_rounded, size: 18),
+                Icon(
+                  Icons.north_west_rounded,
+                  size: 17,
+                  color: StudioColors.muted,
+                ),
               ],
             ),
           ),
