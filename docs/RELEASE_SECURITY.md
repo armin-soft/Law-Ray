@@ -6,6 +6,12 @@
 
 تغییر Debug به Release، کم کردن حجم، R8 یا امضای غیر دیباگ **تضمین پاک بودن یا تایید Google Play Protect نیست**. این پروژه گواهی تایید گوگل، نتیجه اسکن بدافزار یا تایید انتشار در گوگل پلی ندارد. بسته انتشار تازه تا زمان فراهم شدن کلید خصوصی ثابت مالک ساخته و تحویل نشده است.
 
+## نتیجه بررسی انجام شده در این نوبت
+
+- [اجرای بررسی کد و وابستگی ها](https://github.com/armin-soft/Law-Ray/actions/runs/46239707814) موفق بود: صد و نه تست Flutter، شانزده تست ابزار انتشار، تحلیل Flutter بدون خطای مسدودکننده و پرس و جوی OSV برای وابستگی های hosted حل شده موفق بودند. نتیجه نبود یافته شناخته شده در همین دامنه است؛ اسکن کامل بدافزار نیست.
+- [بررسی محدود APK قبلی](https://github.com/armin-soft/Law-Ray/actions/runs/46239707869) هش فایل را با خروجی منتشر شده مخزن تطبیق داد. نام بسته `ir.partoveghanoun.app` و حالت `debuggable=true` بود. مجوزهای استفاده شده شامل `android.permission.INTERNET` و مجوز داخلی signature با نام `ir.partoveghanoun.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` بودند. مولفه های صادر شده شامل MainActivity و گیرنده ProfileInstallReceiver با حفاظت `android.permission.DUMP` بودند. در این بررسی محدود، مجوز حساس نامنتظر پیدا نشد؛ این نتیجه علت هشدار Play Protect را اثبات یا رد نمیکند.
+- [تلاش ساخت Release](https://github.com/armin-soft/Law-Ray/actions/runs/46239735107) در مرحله `Require owner-managed release secrets` متوقف شد. بنابراین هنوز فایل APK Release جدیدی تولید نشده، مرحله R8 و بررسی Manifest بسته Release جدید اجرا نشده اند و ادعای موفقیت آن مراحل نداریم.
+
 ## اطلاعات مورد نیاز برای بررسی هشدار
 
 - تصویر کامل هشدار و متن دقیق آن؛ به ویژه نام برنامه، دسته تشخیص و اینکه نصب مسدود شده یا حذف توصیه شده است.

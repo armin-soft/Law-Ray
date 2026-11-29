@@ -204,3 +204,5 @@ python3 -m unittest discover -s tool/tests -v
 ```
 
 اسکن OSV فقط آسیب پذیری های شناخته شده بسته های hosted حل شده Pub را بررسی میکند. در صورت یافتن هشدار یا خطای شبکه، مرحله ناموفق میشود؛ نتیجه خالی به معنی اسکن ضد ویروس، تایید SDK و کتابخانه های بومی یا تایید گوگل نیست. جزئیات و محدودیت ها در `docs/RELEASE_SECURITY.md` آمده اند.
+
+آخرین [بررسی کد و وابستگی ها](https://github.com/armin-soft/Law-Ray/actions/runs/46239707814) و [بررسی محدود Manifest خروجی قبلی](https://github.com/armin-soft/Law-Ray/actions/runs/46239707869) موفق بودند. [تلاش ساخت Release](https://github.com/armin-soft/Law-Ray/actions/runs/46239735107) در مرحله نبود تنظیمات کامل امضای مالک متوقف شد؛ APK Release جدید هنوز ساخته نشده است. این گزارش ها، تایید Play Protect یا رد تشخیص بدافزار نیستند.
