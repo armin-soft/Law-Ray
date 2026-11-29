@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'adaptive.dart';
+import 'design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,11 +20,11 @@ import 'exam_resume_card.dart';
 import 'study_ui.dart';
 import 'study_models.dart' show matchesSearch;
 
-const ink = Color(0xFF244837);
-const green = Color(0xFF28634E);
-const muted = Color(0xFF62735C);
-const border = Color(0xFFE5EBE0);
-const background = Color(0xFFF7F9F5);
+const ink = Color(0xFF203D33);
+const green = Color(0xFF1B604B);
+const muted = Color(0xFF54675F);
+const border = Color(0xFFDFE7E1);
+const background = Color(0xFFF4F7F5);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,11 +93,32 @@ class PartoveGhanounApp extends ConsumerWidget {
           surface: Colors.white,
           contrastLevel: settings.contrast ? 1 : 0,
         ),
-        textTheme: ThemeData.light().textTheme.apply(
-          fontFamily: 'Vazirmatn',
-          bodyColor: settings.contrast ? Colors.black : ink,
-          displayColor: ink,
-        ),
+        textTheme: ThemeData.light().textTheme
+            .copyWith(
+              bodyLarge: const TextStyle(fontSize: 16, height: 1.9),
+              bodyMedium: const TextStyle(fontSize: 15, height: 1.9),
+              bodySmall: const TextStyle(fontSize: 13, height: 1.8),
+              titleLarge: const TextStyle(
+                fontSize: 21,
+                height: 1.6,
+                fontWeight: FontWeight.w700,
+              ),
+              titleMedium: const TextStyle(
+                fontSize: 17,
+                height: 1.7,
+                fontWeight: FontWeight.w600,
+              ),
+              labelLarge: const TextStyle(
+                fontSize: 14,
+                height: 1.6,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+            .apply(
+              fontFamily: 'Vazirmatn',
+              bodyColor: settings.contrast ? Colors.black : ink,
+              displayColor: ink,
+            ),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: ink,
@@ -108,7 +130,7 @@ class PartoveGhanounApp extends ConsumerWidget {
           elevation: 0,
           color: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(22),
             side: BorderSide(color: settings.contrast ? muted : border),
           ),
         ),
@@ -118,7 +140,7 @@ class PartoveGhanounApp extends ConsumerWidget {
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
         ),
@@ -127,9 +149,42 @@ class PartoveGhanounApp extends ConsumerWidget {
             foregroundColor: green,
             side: const BorderSide(color: border),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 16,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: border),
+          ),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(0xFFE3EFE8),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              fontFamily: 'Vazirmatn',
+              fontSize: 11,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: states.contains(WidgetState.selected) ? green : muted,
+            ),
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
         ),
         dividerColor: border,
       ),
@@ -188,6 +243,79 @@ class _LearningShellState extends ConsumerState<LearningShell> {
       ),
     ),
   );
+
+  Widget _withoutContent() {
+    const empty = Content(questions: [], exams: [], laws: [], books: []);
+    if (page == 3 || page == 4)
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextButton.icon(
+              onPressed: manageContent,
+              icon: const Icon(Icons.source_outlined),
+              label: const Text('برای مطالعه، بانک محتوا وارد کنید'),
+            ),
+          ),
+          Expanded(
+            child: LawDirectoryView(data: empty, onlySaved: page == 4),
+          ),
+        ],
+      );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkspaceHeading(
+                titles[page],
+                subtitle: page == 5
+                    ? 'ابزارهای شخصی شما، مستقل از بانک محتوا'
+                    : 'بانک محتوای دارای منبع هنوز وارد نشده است.',
+              ),
+              if (page != 5) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'محتوای مطالعه خود را اضافه کنید',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'برای نمایش قوانین، مجموعه ها و آزمون ها، بانک دارای منبع وارد کنید. محتوای نمونه جایگزین اطلاعات واقعی نمیشود.',
+                          style: TextStyle(height: 2),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: manageContent,
+                          icon: const Icon(Icons.file_open_outlined),
+                          label: const Text('منبع و ورود محتوا'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+              if (page == 1) const ExamsPage(data: empty),
+              if (page == 2) const LibraryPage(data: empty),
+              if (page == 5) const StudyHub(data: empty),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget navigation({bool drawer = false}) => SingleChildScrollView(
     child: Column(
@@ -278,7 +406,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         const Padding(
           padding: EdgeInsets.all(18),
           child: Text(
-            'نسخه ۲.۳.۰',
+            'نسخه ۲.۴.۰',
             style: TextStyle(color: muted, fontSize: 10),
           ),
         ),
@@ -328,7 +456,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
       bottomNavigationBar: sideNavigation
           ? null
           : NavigationBar(
-              labelBehavior: viewport.width < 400 || scale > 1.3
+              labelBehavior: viewport.width < 350 || scale > 1.3
                   ? NavigationDestinationLabelBehavior.alwaysHide
                   : NavigationDestinationLabelBehavior.alwaysShow,
               selectedIndex: const [0, 1, 2, 3, 5].contains(page)
@@ -456,7 +584,9 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                     child: content.when(
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (error, stack) => const ContentSetupPanel(),
+                      error: (error, stack) => page == 0
+                          ? const ContentSetupPanel()
+                          : _withoutContent(),
                       data: (data) => page == 3 || page == 4
                           ? LawDirectoryView(data: data, onlySaved: page == 4)
                           : SingleChildScrollView(
@@ -594,78 +724,29 @@ class Dashboard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExamResumeCard(data: data),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEDF3E6),
-            border: Border.all(color: const Color(0xFFDDE7D4)),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Stack(
-            children: [
-              const Positioned(
-                left: -35,
-                bottom: -30,
-                child: ExcludeSemantics(
-                  child: Icon(
-                    Icons.balance_rounded,
-                    size: 245,
-                    color: Color(0x1C416748),
-                  ),
-                ),
+        WorkspaceHero(
+          eyebrow: 'از مطالعه تا تمرین',
+          title: 'هر روز، یک قدم\nروشن تر از دیروز.',
+          description:
+              'مواد بانک خود را مطالعه کنید، آموخته ها را در آزمون بسنجید و مسیر پیشرفت خود را نگه دارید.',
+          actions: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFF0D9A7),
+                foregroundColor: const Color(0xFF183C30),
               ),
-              Padding(
-                padding: const EdgeInsets.all(26),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '●  دانش امروز، عدالت فردا',
-                      style: TextStyle(color: Color(0xFF8B9F73), fontSize: 11),
-                    ),
-                    const SizedBox(height: 17),
-                    const Text(
-                      'مسیر حقوق را\nروشن تر طی کنید.',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: ink,
-                        height: 1.65,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'از مطالعه مواد قانونی تا آمادگی آزمون؛\nهمراهی مطمئن برای یادگیری عمیق و هدفمند شما.',
-                      style: TextStyle(fontSize: 12, color: muted, height: 2.1),
-                    ),
-                    const SizedBox(height: 22),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 10,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: data.exams.isEmpty
-                              ? null
-                              : () => openExam(context, data.exams.first, data),
-                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                          label: const Text('شروع یادگیری و آزمون'),
-                        ),
-                        TextButton(
-                          onPressed: () => onNavigate(2),
-                          child: const Text('ورود به کتابخانه  ‹'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'آموزش در دسترس، برای همه',
-                      style: TextStyle(fontSize: 10, color: muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+              onPressed: data.exams.isEmpty
+                  ? null
+                  : () => openExam(context, data.exams.first, data),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('شروع یادگیری و آزمون'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              onPressed: () => onNavigate(2),
+              child: const Text('ورود به کتابخانه  ‹'),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         LayoutBuilder(
@@ -913,7 +994,7 @@ class StatTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 11, color: muted),
+                    style: const TextStyle(fontSize: 13, color: muted),
                   ),
                 ),
                 const SizedBox(width: 5),
@@ -939,7 +1020,7 @@ class StatTile extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(unit, style: const TextStyle(color: muted, fontSize: 10)),
+                Text(unit, style: const TextStyle(color: muted, fontSize: 13)),
               ],
             ),
           ],
@@ -970,7 +1051,7 @@ class SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
       ],
@@ -983,7 +1064,7 @@ class SectionTitle extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 onPressed: onTap,
-                child: Text('$action  ‹', style: const TextStyle(fontSize: 11)),
+                child: Text('$action  ‹', style: const TextStyle(fontSize: 13)),
               ),
             ),
             minimumWidth: 420,

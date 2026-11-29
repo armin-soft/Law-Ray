@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'content_import.dart';
+import 'design_system.dart';
 import 'content_repository.dart';
 import 'exam_session_provider.dart';
 import 'exam_resume_card.dart';
@@ -96,111 +97,281 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
   @override
   Widget build(BuildContext context) {
     final metadata = widget.current?.metadata;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(
-                Icons.library_add_outlined,
-                size: 46,
-                color: studyGreen,
-              ),
-              const SizedBox(height: 18),
-              Text(
-                metadata == null
-                    ? 'بانک محتوای دارای منبع وارد نشده است'
-                    : 'منبع و مدیریت محتوای شما',
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                  height: 1.8,
+    final study = ref.watch(studyProvider);
+    final settings = ref.watch(preferencesControllerProvider);
+    final now = DateTime.now();
+    final minutes = study.focusedMinutes(now);
+    final todayTasks = study.tasks.where((t) => t.day == dayKey(now));
+    final completed = todayTasks.where((t) => t.done).length;
+    final bank = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6F0E3),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.source_outlined,
+                    color: Color(0xFF775A24),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'برنامه بانک یا کتاب ساختگی نمایش نمیدهد. برای آزمون و مطالعه، بانک JSON دارای مشخصات ارائه دهنده، تاریخ، مجوز و ارجاع هر سوال و ماده را وارد کنید. اعتبار حقوقی و حق انتشار فایل باید جداگانه بررسی شود.',
-                style: TextStyle(height: 2.1),
-              ),
-              if (metadata != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: StudyPanel(
-                    child: SelectableText(
-                      '${metadata.title}\nارائه دهنده: ${metadata.publisher}\nتاریخ اعلام شده: ${fa(metadata.asOf)}\nمنبع: ${metadata.sourceDescription}\nمجوز اعلام شده: ${metadata.rights}\n\nاین اطلاعات، اعلام ارائه دهنده هستند؛ تایید رسمی نیستند.',
-                      style: const TextStyle(height: 2),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'محتوای مطالعه',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      height: 1.8,
                     ),
                   ),
                 ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: busy ? null : _import,
-                icon: const Icon(Icons.file_open_outlined),
-                label: Text(
-                  busy ? 'در حال ورود محتوا...' : 'ورود فایل بانک محتوا',
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              metadata == null
+                  ? 'بانک محتوای دارای منبع وارد نشده است'
+                  : 'منبع و مدیریت محتوای شما',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                height: 1.9,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'برای مطالعه قوانین و شرکت در آزمون، فایل بانک دارای منبع را وارد کنید. تا آن زمان تمام ابزارهای شخصی در دسترس شما هستند.',
+              style: TextStyle(fontSize: 14, height: 2),
+            ),
+            if (metadata != null) ...[
+              const SizedBox(height: 16),
+              SelectableText(
+                '${metadata.title}\nارائه دهنده: ${metadata.publisher}\nتاریخ اعلام شده: ${fa(metadata.asOf)}\nمنبع: ${metadata.sourceDescription}\nمجوز اعلام شده: ${metadata.rights}',
+                style: const TextStyle(height: 2, fontSize: 14),
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: busy ? null : _import,
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(
+                busy ? 'در حال ورود محتوا...' : 'ورود فایل بانک محتوا',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: busy ? null : () => ref.invalidate(contentProvider),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('تلاش دوباره برای دریافت محتوا'),
+            ),
+            const Divider(height: 32),
+            const Text(
+              'بانک یا کتاب ساختگی نمایش داده نمیشود. مشخصات فایل، اعلام ارائه دهنده است؛ اعتبار حقوقی، آخرین اصلاحات و حق انتشار باید جداگانه بررسی شوند.',
+              style: TextStyle(fontSize: 13, height: 2),
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 12),
+              title: const Text(
+                'راهنمای فایل و سوابق',
+                style: TextStyle(fontSize: 14),
+              ),
+              children: const [
+                Text(
+                  'فایل JSON تا دو مگابایت، با مشخصات ارائه دهنده، تاریخ، مجوز و ارجاع هر سوال و ماده پذیرفته میشود. پیش از جایگزینی پشتیبان بگیرید. کارنامه های قبلی تصویر سوالات زمان آزمون را دارند و ورود محتوای جدید به معنی تایید حقوقی سوابق قبلی نیست.',
+                  style: TextStyle(fontSize: 13, height: 2),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final tools = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const WorkspaceHeading(
+          'میز مطالعه شما',
+          subtitle: 'یک کار مشخص انتخاب کنید؛ ادامه مسیر را خودتان میسازید.',
+        ),
+        WorkspaceGrid(
+          maximum: 2,
+          minimumWidth: 210,
+          children: [
+            WorkspaceToolCard(
+              title: 'یادداشت های من',
+              description: 'نکته ها و برداشت های خود را بنویسید و پیدا کنید.',
+              detail: '${fa(study.notes.length)} یادداشت ذخیره شده',
+              icon: Icons.edit_note_rounded,
+              onTap: busy
+                  ? null
+                  : () => openStudyPage(context, const NotebookScreen()),
+            ),
+            WorkspaceToolCard(
+              title: 'برنامه مطالعه',
+              description: 'برای روزهای پیش رو، برنامه قابل انجام بسازید.',
+              detail: todayTasks.isEmpty
+                  ? 'امروز برنامه ای ثبت نشده'
+                  : '${fa(completed)} از ${fa(todayTasks.length)} برنامه امروز انجام شده',
+              icon: Icons.calendar_month_outlined,
+              color: const Color(0xFF5965A1),
+              onTap: busy
+                  ? null
+                  : () => openStudyPage(context, const PlannerScreen()),
+            ),
+            WorkspaceToolCard(
+              title: 'زمان سنج مطالعه',
+              description: 'با یک بازه تمرکز، مطالعه را همین حالا شروع کنید.',
+              detail: '${fa(minutes)} دقیقه تمرکز کامل امروز',
+              icon: Icons.timelapse_rounded,
+              color: const Color(0xFF96612B),
+              onTap: busy
+                  ? null
+                  : () => openStudyPage(context, const FocusScreen()),
+            ),
+            WorkspaceToolCard(
+              title: 'کارنامه های قبلی',
+              description: 'پاسخ ها و نتیجه آزمون های ذخیره شده را مرور کنید.',
+              detail: '${fa(settings.history.length)} کارنامه در دستگاه',
+              icon: Icons.insights_rounded,
+              color: const Color(0xFF337A88),
+              onTap: busy
+                  ? null
+                  : () => openStudyPage(context, const _LocalHistoryScreen()),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 12,
+            ),
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text(
+              'پشتیبان گیری',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: const Text(
+              'یک نسخه از اطلاعات شخصی خود نگه دارید.',
+              style: TextStyle(height: 1.9),
+            ),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: busy
+                ? null
+                : () => openStudyPage(context, const BackupScreen()),
+          ),
+        ),
+      ],
+    );
+    return SingleChildScrollView(
+      key: const PageStorageKey('workspace-home'),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 400 ? 16 : 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkspaceHeading(
+                study.name.isEmpty
+                    ? 'فضای یادگیری شما'
+                    : '${study.name}، خوش آمدید',
+                subtitle: persianDate(now),
+                trailing: const Chip(
+                  avatar: Icon(Icons.lock_outline_rounded, size: 17),
+                  label: Text('ذخیره در این دستگاه'),
                 ),
               ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                onPressed: busy ? null : () => ref.invalidate(contentProvider),
-                child: const Text('تلاش دوباره برای دریافت محتوا'),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'ابزارهای شخصی، مستقل از وجود بانک محتوا کار میکنند.',
-                style: TextStyle(height: 2),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  ActionChip(
-                    label: const Text('یادداشت های من'),
-                    onPressed: busy
-                        ? null
-                        : () => openStudyPage(context, const NotebookScreen()),
-                  ),
-                  ActionChip(
-                    label: const Text('برنامه مطالعه'),
-                    onPressed: busy
-                        ? null
-                        : () => openStudyPage(context, const PlannerScreen()),
-                  ),
-                  ActionChip(
-                    label: const Text('زمان سنج مطالعه'),
+              WorkspaceHero(
+                eyebrow: 'پرتوی قانون • همراه مطالعه حقوق',
+                title: 'مطالعه روشن.\nمسیر منظم.',
+                description:
+                    'یادداشت، برنامه ریزی و تمرکز؛ ابزارهایی واقعی برای پیش بردن مطالعه، با ریتم خودتان.',
+                actions: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFF0D9A7),
+                      foregroundColor: const Color(0xFF183C30),
+                    ),
                     onPressed: busy
                         ? null
                         : () => openStudyPage(context, const FocusScreen()),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('شروع یک جلسه تمرکز'),
                   ),
-                  ActionChip(
-                    label: const Text('کارنامه های قبلی'),
+                  TextButton(
                     onPressed: busy
                         ? null
-                        : () => openStudyPage(
-                            context,
-                            const _LocalHistoryScreen(),
-                          ),
-                  ),
-                  ActionChip(
-                    label: const Text('پشتیبان گیری'),
-                    onPressed: busy
-                        ? null
-                        : () => openStudyPage(context, const BackupScreen()),
+                        : () => openStudyPage(context, const PlannerScreen()),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    child: const Text('برنامه امروز من'),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'کارنامه های قدیمی تصویر سوالات زمان آزمون را نگه میدارند. اگر ارجاع منبع در آنها ثبت نشده باشد، رسمی یا تایید شده محسوب نمیشوند.',
-                style: TextStyle(fontSize: 12, height: 2),
+              const SizedBox(height: 24),
+              WorkspaceGrid(
+                minimumWidth: 145,
+                maximum: 3,
+                children: [
+                  WorkspaceMetric(
+                    value: fa(minutes),
+                    label: 'دقیقه تمرکز امروز',
+                    icon: Icons.timer_outlined,
+                  ),
+                  WorkspaceMetric(
+                    value: fa(study.notes.length),
+                    label: 'یادداشت شخصی',
+                    icon: Icons.sticky_note_2_outlined,
+                  ),
+                  WorkspaceMetric(
+                    value: fa(todayTasks.length - completed),
+                    label: 'برنامه باقی مانده امروز',
+                    icon: Icons.checklist_rounded,
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
               const ExamResumeCard(
                 data: Content(questions: [], exams: [], laws: [], books: []),
+              ),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final split =
+                      c.maxWidth >= 900 &&
+                      MediaQuery.textScalerOf(context).scale(1) <= 1.4;
+                  if (!split)
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [tools, const SizedBox(height: 28), bank],
+                    );
+                  return Row(
+                    key: const ValueKey('workspace-two-pane'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 2, child: tools),
+                      const SizedBox(width: 24),
+                      Expanded(child: bank),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 28),
+              const Text(
+                'پرتوی قانون • فضای شخصی یادگیری حقوق',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, height: 2),
               ),
             ],
           ),
