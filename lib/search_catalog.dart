@@ -12,8 +12,11 @@ class SearchDocument {
     required this.subtitle,
     required this.body,
     this.citation = '',
+    String searchExtra = '',
   }) : normalizedTitle = normalizePersian(title),
-       normalizedText = normalizePersian('$title $subtitle $body $citation');
+       normalizedText = normalizePersian(
+         '$title $subtitle $body $citation $searchExtra',
+       );
   final SearchKind kind;
   final String id,
       title,
@@ -43,7 +46,8 @@ class SearchCatalog {
             id: '${law.id}',
             title: law.title,
             subtitle: law.folder,
-            body: '${law.text}\n${law.note}',
+            body: law.text,
+            searchExtra: law.note,
             citation: law.citation,
           ),
         for (final exam in data.exams)
