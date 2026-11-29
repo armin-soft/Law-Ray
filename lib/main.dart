@@ -238,6 +238,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
       builder: (_) => Scaffold(
         appBar: AppBar(title: const Text('منبع و ورود محتوا')),
         body: ContentSetupPanel(
+          manageOnly: true,
           current: ref.read(contentProvider).asData?.value,
         ),
       ),

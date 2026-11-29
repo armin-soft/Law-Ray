@@ -96,6 +96,23 @@ void main() {
     expect(find.byType(ExamsPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'source action opens focused content management, not another home',
+    (tester) async {
+      await show(tester, const Size(390, 844), 1);
+      await tester.tap(find.byTooltip('منبع و ورود محتوا'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ContentSetupPanel>(find.byType(ContentSetupPanel))
+            .manageOnly,
+        isTrue,
+      );
+      expect(find.byType(WorkspaceToolCard), findsNothing);
+      expect(find.text('ورود فایل بانک محتوا'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final entry in [
     (name: 'mobile', size: const Size(390, 844)),
     (name: 'tablet', size: const Size(1280, 900)),

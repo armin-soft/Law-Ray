@@ -15,8 +15,9 @@ import 'study_screens.dart';
 import 'study_ui.dart';
 
 class ContentSetupPanel extends ConsumerStatefulWidget {
-  const ContentSetupPanel({super.key, this.current});
+  const ContentSetupPanel({super.key, this.current, this.manageOnly = false});
   final Content? current;
+  final bool manageOnly;
   @override
   ConsumerState<ContentSetupPanel> createState() => _ContentSetupPanelState();
 }
@@ -196,6 +197,16 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
         ),
       ),
     );
+    if (widget.manageOnly)
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: bank,
+          ),
+        ),
+      );
     final tools = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
