@@ -1121,7 +1121,7 @@ class ExamGrid extends StatelessWidget {
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('شروع آزمون'),
+                            Expanded(child: Text('شروع آزمون')),
                             Icon(Icons.arrow_back, size: 18),
                           ],
                         ),
@@ -1497,44 +1497,50 @@ class LibraryPage extends StatelessWidget {
                                         width: .6,
                                       ),
                                     ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Icons.balance,
-                                          color: Color(0xFFEFE2B5),
-                                          size: 35,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: SizedBox(
+                                        width: 160,
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                              Icons.balance,
+                                              color: Color(0xFFEFE2B5),
+                                              size: 35,
+                                            ),
+                                            const SizedBox(height: 18),
+                                            Text(
+                                              book.title,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                color: Color(0xFFFFF1CA),
+                                                fontWeight: FontWeight.bold,
+                                                height: 1.8,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              book.subtitle,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFFEADDB6),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 22),
+                                            const Text(
+                                              'پرتوی قانون',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFFEADDB6),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(height: 18),
-                                        Text(
-                                          book.title,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 20,
-                                            color: Color(0xFFFFF1CA),
-                                            fontWeight: FontWeight.bold,
-                                            height: 1.8,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          book.subtitle,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 9,
-                                            color: Color(0xFFEADDB6),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 22),
-                                        const Text(
-                                          'پرتوی قانون',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            color: Color(0xFFEADDB6),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),

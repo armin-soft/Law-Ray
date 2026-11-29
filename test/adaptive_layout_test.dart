@@ -95,9 +95,11 @@ void main() {
             final scroll = find
                 .descendant(
                   of: find.byType(LearningShell),
-                  matching: find.byType(Scrollable),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is SingleChildScrollView || w is ListView,
+                  ),
                 )
-                .first;
+                .last;
             await tester.drag(scroll, const Offset(0, -1100));
             await tester.pumpAndSettle();
             expect(
@@ -151,7 +153,9 @@ void main() {
       testWidgets('${entry.label} fits $size with large text', (tester) async {
         await show(tester, size, 2, screen: entry.screen);
         expect(tester.takeException(), isNull, reason: entry.label);
-        final scroll = find.byType(Scrollable);
+        final scroll = find.byWidgetPredicate(
+          (w) => w is SingleChildScrollView || w is ListView,
+        );
         if (scroll.evaluate().isNotEmpty) {
           await tester.drag(scroll.first, const Offset(0, -900));
           await tester.pumpAndSettle();

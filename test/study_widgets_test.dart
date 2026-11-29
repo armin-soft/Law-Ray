@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('Android shell opens the personal learning hub', (tester) async {
     await show(tester, const PartoveGhanounApp(), root: true);
-    await tester.tap(find.text('مسیر من').last);
+    await tester.tap(find.byKey(const ValueKey('nav-5')));
     await tester.pumpAndSettle();
     expect(find.text('جعبه ابزار یادگیری'), findsOneWidget);
     expect(find.text('نسل ۲۰۲۶'), findsOneWidget);
