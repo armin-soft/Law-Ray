@@ -6,6 +6,7 @@ import 'content_repository.dart';
 import 'exam_session_provider.dart';
 import 'exam_resume_card.dart';
 import 'models.dart';
+import 'quiz.dart';
 import 'providers.dart';
 import 'study_models.dart';
 import 'study_provider.dart';
@@ -176,6 +177,15 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                         : () => openStudyPage(context, const FocusScreen()),
                   ),
                   ActionChip(
+                    label: const Text('کارنامه های قبلی'),
+                    onPressed: busy
+                        ? null
+                        : () => openStudyPage(
+                            context,
+                            const _LocalHistoryScreen(),
+                          ),
+                  ),
+                  ActionChip(
                     label: const Text('پشتیبان گیری'),
                     onPressed: busy
                         ? null
@@ -195,6 +205,49 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LocalHistoryScreen extends ConsumerWidget {
+  const _LocalHistoryScreen();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(preferencesControllerProvider).history;
+    final data =
+        ref.watch(contentProvider).asData?.value ??
+        const Content(questions: [], exams: [], laws: [], books: []);
+    return StudyScaffold(
+      title: 'کارنامه های قبلی',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'اینها سوابق محلی هستند. ارجاع ثبت نشده یا نبود بانک فعلی به معنی تایید حقوقی سوالات قبلی نیست. تلاش دوباره فقط با تطبیق سوالات در بانک فعلی فعال میشود.',
+            style: TextStyle(height: 2),
+          ),
+          if (history.isEmpty)
+            const StudyEmpty(
+              icon: Icons.history,
+              title: 'کارنامه ای ثبت نشده است.',
+              message: 'پس از تکمیل آزمون، نتیجه اینجا نگهداری میشود.',
+            ),
+          for (final result in history)
+            Card(
+              child: ListTile(
+                isThreeLine: true,
+                title: Text(result.title),
+                subtitle: Text(
+                  '${fa(result.correct)} صحیح از ${fa(result.total)} سوال\n${fa(result.percentText)}٪',
+                ),
+                onTap: () => openStudyPage(
+                  context,
+                  ResultScreen(result: result, data: data),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

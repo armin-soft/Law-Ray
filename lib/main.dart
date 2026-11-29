@@ -1015,13 +1015,10 @@ class _ExamsPageState extends ConsumerState<ExamsPage> {
           spacing: 8,
           runSpacing: 6,
           children: [
-            for (final name in [
+            for (final name in {
               'همه',
-              'حقوق مدنی',
-              'حقوق جزا',
-              'آیین دادرسی',
-              'حقوق تجارت',
-            ])
+              ...widget.data.exams.map((exam) => exam.subject),
+            })
               ChoiceChip(
                 label: Text(name, style: const TextStyle(fontSize: 11)),
                 selected: filter == name,

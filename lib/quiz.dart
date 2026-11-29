@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'adaptive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -694,6 +695,12 @@ class ResultScreen extends ConsumerWidget {
   final Content data;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentKeys = data.questions
+        .map((q) => jsonEncode(q.toJson()))
+        .toSet();
+    final canRetry = result.questions.every(
+      (q) => currentKeys.contains(jsonEncode(q.toJson())),
+    );
     final original =
         data.exams.where((e) => e.id == result.examId).firstOrNull ??
         Exam(
@@ -816,16 +823,18 @@ class ResultScreen extends ConsumerWidget {
                             alignment: WrapAlignment.center,
                             children: [
                               FilledButton.icon(
-                                onPressed: () => Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => QuizScreen(
-                                      exam: original,
-                                      data: data,
-                                      questionOverride: result.questions,
-                                    ),
-                                  ),
-                                ),
+                                onPressed: !canRetry
+                                    ? null
+                                    : () => Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => QuizScreen(
+                                            exam: original,
+                                            data: data,
+                                            questionOverride: result.questions,
+                                          ),
+                                        ),
+                                      ),
                                 icon: const Icon(Icons.refresh, size: 18),
                                 label: const Text('تلاش دوباره'),
                               ),

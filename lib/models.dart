@@ -327,7 +327,7 @@ class Content {
         );
     }
     for (final book in books) {
-      if (book.id.trim().isEmpty ||
+      if (!RegExp(r'^[a-zA-Z0-9._-]{1,80}$').hasMatch(book.id) ||
           book.title.trim().isEmpty ||
           book.author.trim().isEmpty)
         throw const FormatException('مشخصات مجموعه متنی کامل نیست.');
