@@ -1,6 +1,9 @@
 name: Inspect previously published APK
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/inspect-published-apk.yml
 permissions:
   contents: read
   actions: read
