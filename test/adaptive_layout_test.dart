@@ -29,6 +29,12 @@ void main() {
     double scale, {
     Widget? screen,
   }) async {
+    final originalErrorHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      debugPrint('ADAPTIVE ERROR: ${details.toString()}');
+      originalErrorHandler?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = originalErrorHandler);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -91,7 +97,7 @@ void main() {
                   of: find.byType(LearningShell),
                   matching: find.byType(Scrollable),
                 )
-                .last;
+                .first;
             await tester.drag(scroll, const Offset(0, -1100));
             await tester.pumpAndSettle();
             expect(
@@ -147,7 +153,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: entry.label);
         final scroll = find.byType(Scrollable);
         if (scroll.evaluate().isNotEmpty) {
-          await tester.drag(scroll.last, const Offset(0, -900));
+          await tester.drag(scroll.first, const Offset(0, -900));
           await tester.pumpAndSettle();
         }
         expect(

@@ -350,7 +350,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
                   color: Colors.white,
                   border: Border(left: BorderSide(color: border)),
                 ),
-                child: navigation(),
+                child: Material(color: Colors.white, child: navigation()),
               ),
             Expanded(
               child: Column(
@@ -790,21 +790,27 @@ class Dashboard extends ConsumerWidget {
                             color: const Color(0xFF8FA778),
                           ),
                         ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${fa(prefs.read.length.clamp(0, 5))} از ۵',
-                              style: const TextStyle(
-                                fontSize: 24,
-                                color: green,
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${fa(prefs.read.length.clamp(0, 5))} از ۵',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    color: green,
+                                  ),
+                                ),
+                                const Text(
+                                  'ماده مطالعه شده',
+                                  style: TextStyle(color: muted, fontSize: 9),
+                                ),
+                              ],
                             ),
-                            const Text(
-                              'ماده مطالعه شده',
-                              style: TextStyle(color: muted, fontSize: 9),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),

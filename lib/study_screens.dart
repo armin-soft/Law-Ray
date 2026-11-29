@@ -463,6 +463,7 @@ Future<void> editProfile(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, set) => AlertDialog(
+        scrollable: true,
         title: const Text('مسیر شخصی من'),
         content: SingleChildScrollView(
           child: Column(
@@ -1187,6 +1188,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          scrollable: true,
           title: const Text('برنامه جدید'),
           content: SingleChildScrollView(
             child: Column(

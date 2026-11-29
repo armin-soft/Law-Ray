@@ -526,14 +526,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    q.subject,
-                                    style: const TextStyle(
-                                      color: muted,
-                                      fontSize: 11,
+                                  Expanded(
+                                    child: Text(
+                                      q.subject,
+                                      style: const TextStyle(
+                                        color: muted,
+                                        fontSize: 11,
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
                                   IconButton(
                                     tooltip: 'خواندن سوال و گزینه ها',
                                     icon: const Icon(Icons.volume_up_outlined),

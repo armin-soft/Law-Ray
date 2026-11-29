@@ -104,6 +104,7 @@ Future<bool> studyConfirm(
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: SingleChildScrollView(
           child: Text(text, style: const TextStyle(height: 2)),
