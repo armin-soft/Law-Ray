@@ -2,6 +2,7 @@ import 'dart:io';
 import 'adaptive.dart';
 import 'design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -233,6 +234,14 @@ class _LearningShellState extends ConsumerState<LearningShell> {
     setState(() => page = value);
   }
 
+  void openSearch() {
+    ref.read(speechProvider).stop();
+    showAdaptiveSearch(
+      context,
+      ref.read(contentProvider).asData?.value ?? emptySearchContent,
+    );
+  }
+
   void manageContent() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => Scaffold(
@@ -407,7 +416,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         const Padding(
           padding: EdgeInsets.all(18),
           child: Text(
-            'نسخه ۲.۴.۰',
+            'نسخه ۲.۵.۰',
             style: TextStyle(color: muted, fontSize: 10),
           ),
         ),
@@ -423,249 +432,264 @@ class _LearningShellState extends ConsumerState<LearningShell> {
         viewport.width >= 1000 && viewport.height >= 500 && scale <= 1.6;
     final rail = viewport.width >= 600 && !wide;
     final sideNavigation = wide || rail;
-    return Scaffold(
-      drawer: sideNavigation
-          ? null
-          : Drawer(
-              backgroundColor: Colors.white,
-              child: SafeArea(child: navigation(drawer: true)),
-            ),
-      appBar: sideNavigation
-          ? null
-          : AppBar(
-              title: const Brand(compact: true),
-              actions: [
-                IconButton(
-                  tooltip: 'منبع و ورود محتوا',
-                  onPressed: manageContent,
-                  icon: const Icon(Icons.source_outlined),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            openSearch,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          drawer: sideNavigation
+              ? null
+              : Drawer(
+                  backgroundColor: Colors.white,
+                  child: SafeArea(child: navigation(drawer: true)),
                 ),
-                IconButton(
-                  tooltip: 'جستجو',
-                  icon: const Icon(Icons.search_rounded),
-                  onPressed: () => content.whenData(
-                    (c) => showSearch(context: context, delegate: LawSearch(c)),
+          appBar: sideNavigation
+              ? null
+              : AppBar(
+                  title: const Brand(compact: true),
+                  actions: [
+                    IconButton(
+                      tooltip: 'منبع و ورود محتوا',
+                      onPressed: manageContent,
+                      icon: const Icon(Icons.source_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'جستجو',
+                      icon: const Icon(Icons.search_rounded),
+                      onPressed: openSearch,
+                    ),
+                    IconButton(
+                      tooltip: 'تنظیمات و دسترس پذیری',
+                      icon: const Icon(Icons.accessibility_new_rounded),
+                      onPressed: () => showSettings(context),
+                    ),
+                  ],
+                ),
+          bottomNavigationBar: sideNavigation
+              ? null
+              : NavigationBar(
+                  labelBehavior: viewport.width < 350 || scale > 1.3
+                      ? NavigationDestinationLabelBehavior.alwaysHide
+                      : NavigationDestinationLabelBehavior.alwaysShow,
+                  selectedIndex: const [0, 1, 2, 3, 5].contains(page)
+                      ? const [0, 1, 2, 3, 5].indexOf(page)
+                      : 3,
+                  onDestinationSelected: (i) => go(const [0, 1, 2, 3, 5][i]),
+                  backgroundColor: Colors.white,
+                  indicatorColor: const Color(0xFFEAF2E4),
+                  destinations: List.generate(
+                    5,
+                    (i) => NavigationDestination(
+                      key: ValueKey('nav-${const [0, 1, 2, 3, 5][i]}'),
+                      tooltip: titles[const [0, 1, 2, 3, 5][i]],
+                      icon: Icon(navIcons[const [0, 1, 2, 3, 5][i]]),
+                      label: titles[const [0, 1, 2, 3, 5][i]],
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'تنظیمات و دسترس پذیری',
-                  icon: const Icon(Icons.accessibility_new_rounded),
-                  onPressed: () => showSettings(context),
-                ),
-              ],
-            ),
-      bottomNavigationBar: sideNavigation
-          ? null
-          : NavigationBar(
-              labelBehavior: viewport.width < 350 || scale > 1.3
-                  ? NavigationDestinationLabelBehavior.alwaysHide
-                  : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: const [0, 1, 2, 3, 5].contains(page)
-                  ? const [0, 1, 2, 3, 5].indexOf(page)
-                  : 3,
-              onDestinationSelected: (i) => go(const [0, 1, 2, 3, 5][i]),
-              backgroundColor: Colors.white,
-              indicatorColor: const Color(0xFFEAF2E4),
-              destinations: List.generate(
-                5,
-                (i) => NavigationDestination(
-                  key: ValueKey('nav-${const [0, 1, 2, 3, 5][i]}'),
-                  tooltip: titles[const [0, 1, 2, 3, 5][i]],
-                  icon: Icon(navIcons[const [0, 1, 2, 3, 5][i]]),
-                  label: titles[const [0, 1, 2, 3, 5][i]],
-                ),
-              ),
-            ),
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (rail)
-              SizedBox(
-                width: 88,
-                child: ColoredBox(
-                  color: Colors.white,
+          body: SafeArea(
+            child: Row(
+              children: [
+                if (rail)
+                  SizedBox(
+                    width: 88,
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: Column(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Image(
+                              image: AssetImage(
+                                'assets/branding/brand-mark.png',
+                              ),
+                              width: 40,
+                              height: 40,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              children: [
+                                for (var i = 0; i < titles.length; i++)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Semantics(
+                                      selected: page == i,
+                                      child: IconButton.filledTonal(
+                                        key: ValueKey('nav-$i'),
+                                        tooltip: titles[i],
+                                        onPressed: () => go(i),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: page == i
+                                              ? const Color(0xFFEAF2E4)
+                                              : Colors.transparent,
+                                          minimumSize: const Size(56, 56),
+                                        ),
+                                        icon: Icon(navIcons[i], color: green),
+                                      ),
+                                    ),
+                                  ),
+                                IconButton(
+                                  tooltip: 'منبع و ورود محتوا',
+                                  onPressed: manageContent,
+                                  icon: const Icon(Icons.source_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: 'تنظیمات',
+                                  onPressed: () => showSettings(context),
+                                  icon: const Icon(Icons.tune_rounded),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (wide)
+                  Container(
+                    width: 260,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(left: BorderSide(color: border)),
+                    ),
+                    child: Material(color: Colors.white, child: navigation()),
+                  ),
+                Expanded(
                   child: Column(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Image(
-                          image: AssetImage('assets/branding/brand-mark.png'),
-                          width: 40,
-                          height: 40,
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          children: [
-                            for (var i = 0; i < titles.length; i++)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Semantics(
-                                  selected: page == i,
-                                  child: IconButton.filledTonal(
-                                    key: ValueKey('nav-$i'),
-                                    tooltip: titles[i],
-                                    onPressed: () => go(i),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: page == i
-                                          ? const Color(0xFFEAF2E4)
-                                          : Colors.transparent,
-                                      minimumSize: const Size(56, 56),
-                                    ),
-                                    icon: Icon(navIcons[i], color: green),
+                      if (sideNavigation)
+                        Container(
+                          constraints: const BoxConstraints(minHeight: 76),
+                          padding: const EdgeInsets.symmetric(horizontal: 35),
+                          color: Colors.white,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'فضای یادگیری  /  ${titles[page]}',
+                                  style: const TextStyle(
+                                    color: muted,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ),
-                            IconButton(
-                              tooltip: 'منبع و ورود محتوا',
-                              onPressed: manageContent,
-                              icon: const Icon(Icons.source_outlined),
-                            ),
-                            IconButton(
-                              tooltip: 'تنظیمات',
-                              onPressed: () => showSettings(context),
-                              icon: const Icon(Icons.tune_rounded),
-                            ),
-                          ],
+                              IconButton(
+                                tooltip: 'جستجو',
+                                icon: const Icon(Icons.search),
+                                onPressed: openSearch,
+                              ),
+                              IconButton(
+                                tooltip: 'دسترس پذیری',
+                                icon: const Icon(Icons.accessibility_new),
+                                onPressed: () => showSettings(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Expanded(
+                        child: content.when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (error, stack) => page == 0
+                              ? const ContentSetupPanel()
+                              : _withoutContent(),
+                          data: (data) => page == 3 || page == 4
+                              ? LawDirectoryView(
+                                  data: data,
+                                  onlySaved: page == 4,
+                                )
+                              : SingleChildScrollView(
+                                  key: ValueKey(page),
+                                  padding: EdgeInsets.all(wide ? 32 : 18),
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 1250,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            'هر روز، یک قدم به تسلط نزدیک تر',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: muted,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            page == 0
+                                                ? 'سلام، به پرتوی قانون خوش آمدید ✦'
+                                                : titles[page],
+                                            style: const TextStyle(
+                                              fontSize: 23,
+                                              fontWeight: FontWeight.bold,
+                                              height: 1.6,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          const Text(
+                                            'همراه مسیر یادگیری و موفقیت حقوقی شما',
+                                            style: TextStyle(
+                                              color: muted,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 25),
+                                          if (page == 0)
+                                            SearchEntryBar(data: data),
+                                          if (page == 0)
+                                            Dashboard(
+                                              data: data,
+                                              onNavigate: go,
+                                            ),
+                                          if (page == 1) ExamsPage(data: data),
+                                          if (page == 2)
+                                            LibraryPage(data: data),
+                                          if (page == 5) StudyHub(data: data),
+                                          const SizedBox(height: 25),
+                                          const Divider(),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 13,
+                                            ),
+                                            child: Text(
+                                              data.metadata == null
+                                                  ? 'منبع این داده ثبت نشده است'
+                                                  : '${data.isImported
+                                                        ? 'بانک وارد شده'
+                                                        : data.isCached
+                                                        ? 'نسخه آفلاین سرور'
+                                                        : 'بانک دریافتی'} • ${data.metadata!.publisher} • تاریخ اعلام شده ${fa(data.metadata!.asOf)} • اعتبار حقوقی باید بررسی شود',
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                color: muted,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            if (wide)
-              Container(
-                width: 260,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(left: BorderSide(color: border)),
-                ),
-                child: Material(color: Colors.white, child: navigation()),
-              ),
-            Expanded(
-              child: Column(
-                children: [
-                  if (sideNavigation)
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 76),
-                      padding: const EdgeInsets.symmetric(horizontal: 35),
-                      color: Colors.white,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'فضای یادگیری  /  ${titles[page]}',
-                              style: const TextStyle(
-                                color: muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'جستجو',
-                            icon: const Icon(Icons.search),
-                            onPressed: () => content.whenData(
-                              (c) => showSearch(
-                                context: context,
-                                delegate: LawSearch(c),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'دسترس پذیری',
-                            icon: const Icon(Icons.accessibility_new),
-                            onPressed: () => showSettings(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Expanded(
-                    child: content.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (error, stack) => page == 0
-                          ? const ContentSetupPanel()
-                          : _withoutContent(),
-                      data: (data) => page == 3 || page == 4
-                          ? LawDirectoryView(data: data, onlySaved: page == 4)
-                          : SingleChildScrollView(
-                              key: ValueKey(page),
-                              padding: EdgeInsets.all(wide ? 32 : 18),
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 1250,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        'هر روز، یک قدم به تسلط نزدیک تر',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: muted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        page == 0
-                                            ? 'سلام، به پرتوی قانون خوش آمدید ✦'
-                                            : titles[page],
-                                        style: const TextStyle(
-                                          fontSize: 23,
-                                          fontWeight: FontWeight.bold,
-                                          height: 1.6,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      const Text(
-                                        'همراه مسیر یادگیری و موفقیت حقوقی شما',
-                                        style: TextStyle(
-                                          color: muted,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 25),
-                                      if (page == 0)
-                                        Dashboard(data: data, onNavigate: go),
-                                      if (page == 1) ExamsPage(data: data),
-                                      if (page == 2) LibraryPage(data: data),
-                                      if (page == 5) StudyHub(data: data),
-                                      const SizedBox(height: 25),
-                                      const Divider(),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 13,
-                                        ),
-                                        child: Text(
-                                          data.metadata == null
-                                              ? 'منبع این داده ثبت نشده است'
-                                              : '${data.isImported
-                                                    ? 'بانک وارد شده'
-                                                    : data.isCached
-                                                    ? 'نسخه آفلاین سرور'
-                                                    : 'بانک دریافتی'} • ${data.metadata!.publisher} • تاریخ اعلام شده ${fa(data.metadata!.asOf)} • اعتبار حقوقی باید بررسی شود',
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            color: muted,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1307,15 +1331,18 @@ class LawDirectoryView extends ConsumerStatefulWidget {
 }
 
 class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
-  String folder = 'همه';
+  String? folder;
+  int? selectedId;
   String query = '';
   final controller = TextEditingController();
   @override
   void didUpdateWidget(covariant LawDirectoryView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.onlySaved != widget.onlySaved) {
-      folder = 'همه';
+    if (oldWidget.onlySaved != widget.onlySaved ||
+        !identical(oldWidget.data, widget.data)) {
+      folder = null;
       query = '';
+      selectedId = null;
       controller.clear();
     }
   }
@@ -1328,93 +1355,215 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final saved = ref.watch(preferencesControllerProvider).saved;
+    final prefs = ref.watch(preferencesControllerProvider);
     final items = widget.data.laws
         .where(
           (l) =>
-              (!widget.onlySaved || saved.contains(l.id)) &&
-              (folder == 'همه' || l.folder == folder) &&
+              (!widget.onlySaved || prefs.saved.contains(l.id)) &&
+              (folder == null || l.folder == folder) &&
               matchesSearch(
-                '${l.title} ${l.folder} ${l.text} ${l.note}',
+                '${l.title} ${l.folder} ${l.text} ${l.note} ${l.citation}',
                 query,
               ),
         )
         .toList();
-    return ListView.builder(
-      key: PageStorageKey('law-directory-${widget.onlySaved}'),
-      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width > 950 ? 32 : 18),
-      itemCount: items.length + 2,
-      itemBuilder: (context, index) {
-        if (index == 0)
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.onlySaved ? 'نشان شده های من' : 'قوانین و مقررات',
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const InfoBox(
-                'منبع هر ماده و تاریخ بانک را بررسی کنید؛ ورود فایل به معنی تایید رسمی یا به روز بودن قانون نیست.',
-              ),
-              const SizedBox(height: 18),
-              TextField(
-                controller: controller,
-                onChanged: (v) => setState(() => query = v),
-                decoration: const InputDecoration(
-                  labelText: 'جستجو در متن و تفسیر مواد',
-                  prefixIcon: Icon(Icons.search_rounded),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 15),
-              Wrap(
-                spacing: 7,
-                runSpacing: 6,
+    final selected = items.where((l) => l.id == selectedId).firstOrNull;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final split =
+            c.maxWidth >= 860 &&
+            c.maxHeight >= 500 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.5;
+        final list = ListView.builder(
+          key: PageStorageKey('law-directory-${widget.onlySaved}'),
+          padding: EdgeInsets.all(split ? 20 : 18),
+          itemCount: items.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0)
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final f in [
-                    'همه',
-                    ...widget.data.laws.map((l) => l.folder).toSet(),
-                  ])
-                    ChoiceChip(
-                      label: Text(f, style: const TextStyle(fontSize: 11)),
-                      selected: folder == f,
-                      onSelected: (_) => setState(() => folder = f),
+                  WorkspaceHeading(
+                    widget.onlySaved ? 'نشان شده های من' : 'قوانین و مقررات',
+                    subtitle: split
+                        ? 'از فهرست انتخاب کنید؛ متن در کنار آن باز میشود.'
+                        : 'یک ماده را برای ورود به فضای مطالعه انتخاب کنید.',
+                  ),
+                  TextField(
+                    key: const ValueKey('directory-query'),
+                    controller: controller,
+                    onChanged: (v) => setState(() => query = v),
+                    decoration: InputDecoration(
+                      labelText: 'جستجو در متن، توضیح و ارجاع',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'پاک کردن جستجوی مواد',
+                              onPressed: () {
+                                controller.clear();
+                                setState(() => query = '');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  InputDecorator(
+                    decoration: const InputDecoration(labelText: 'پوشه قوانین'),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        key: const ValueKey('directory-folder'),
+                        isExpanded: true,
+                        value: folder,
+                        hint: const Text('همه پوشه ها'),
+                        items: [
+                          const DropdownMenuItem<String>(
+                            value: null,
+                            child: Text('همه پوشه ها'),
+                          ),
+                          for (final name
+                              in widget.data.laws.map((l) => l.folder).toSet())
+                            DropdownMenuItem(
+                              value: name,
+                              child: Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => folder = value),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text(
+                      'منبع و اعتبار محتوا',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          widget.data.metadata == null
+                              ? 'ارجاع هر ماده را بررسی کنید. منبع این بانک ثبت نشده است.'
+                              : '${widget.data.metadata!.publisher} • تاریخ اعلام شده ${fa(widget.data.metadata!.asOf)}\nدرج منبع به معنی تایید رسمی یا آخرین اصلاحات نیست.',
+                          style: const TextStyle(fontSize: 13, height: 2),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '${fa(items.length)} ماده',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (items.isEmpty)
+                    StudyEmpty(
+                      icon: Icons.find_in_page_outlined,
+                      title: widget.onlySaved
+                          ? 'ماده نشان شده ای در این فیلتر نیست.'
+                          : 'ماده ای در این فیلتر نیست.',
+                      message:
+                          'عبارت یا پوشه را تغییر بدهید؛ برای مطالعه به بانک دارای منبع نیاز دارید.',
                     ),
                 ],
-              ),
-              const SizedBox(height: 15),
-              Text(
-                '${fa(items.length)} ماده',
-                style: const TextStyle(color: muted, fontSize: 12),
-              ),
-              const SizedBox(height: 15),
-              if (items.isEmpty)
-                const StudyEmpty(
-                  icon: Icons.find_in_page_outlined,
-                  title: 'مطلبی برای نمایش نیست.',
-                  message:
-                      'عبارت جستجو یا پوشه را تغییر بدهید. برای ذخیره مطالب مهم، نشان کنار ماده را لمس کنید.',
+              );
+            final law = items[index - 1];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  key: ValueKey('directory-law-${law.id}'),
+                  selected: split && selected?.id == law.id,
+                  selectedTileColor: const Color(0xFFE4EFE8),
+                  contentPadding: const EdgeInsets.all(16),
+                  title: Text(
+                    law.title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.9,
+                    ),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      '${law.folder}\n${prefs.read.contains(law.id) ? 'مطالعه شده' : 'مطالعه نشده'}',
+                      style: const TextStyle(fontSize: 13, height: 1.9),
+                    ),
+                  ),
+                  isThreeLine: true,
+                  trailing: IconButton(
+                    tooltip: prefs.saved.contains(law.id)
+                        ? 'حذف نشان'
+                        : 'نشان کردن ماده',
+                    icon: Icon(
+                      prefs.saved.contains(law.id)
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                    ),
+                    onPressed: () => studyAction(
+                      context,
+                      () => ref
+                          .read(preferencesControllerProvider.notifier)
+                          .toggleSaved(law.id),
+                    ),
+                  ),
+                  onTap: () {
+                    ref.read(speechProvider).stop();
+                    setState(() => selectedId = law.id);
+                    if (!split)
+                      openStudyPage(
+                        context,
+                        LegalReader(laws: items, initialId: law.id),
+                      );
+                  },
                 ),
-            ],
-          );
-        if (index == items.length + 1)
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 25),
-            child: Text(
-              'پرتوی قانون • مجموعه آموزشی، جایگزین متن رسمی نیست',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, color: muted),
+              ),
+            );
+          },
+        );
+        if (!split) return list;
+        return Row(
+          key: const ValueKey('law-list-detail'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: 330, child: list),
+            const VerticalDivider(width: 1),
+            Expanded(
+              child: selected == null
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(28),
+                        child: StudyEmpty(
+                          icon: Icons.chrome_reader_mode_outlined,
+                          title: 'یک ماده را انتخاب کنید.',
+                          message:
+                              'متن، ارجاع منبع و ابزارهای مطالعه اینجا نمایش داده میشوند. تا پیش از انتخاب، ماده ای مطالعه شده حساب نمیشود.',
+                        ),
+                      ),
+                    )
+                  : LegalReader(
+                      key: const ValueKey('directory-reader'),
+                      laws: items,
+                      initialId: selected.id,
+                      embedded: true,
+                      onLawChanged: (id) => setState(() => selectedId = id),
+                    ),
             ),
-          );
-        final law = items[index - 1];
-        return Padding(
-          key: ValueKey(law.id),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: LawTile(law: law),
+          ],
         );
       },
     );

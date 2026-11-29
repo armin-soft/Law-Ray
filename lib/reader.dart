@@ -9,9 +9,17 @@ import 'study_screens.dart' show editStudyNote;
 import 'study_ui.dart';
 
 class LegalReader extends ConsumerStatefulWidget {
-  const LegalReader({super.key, required this.laws, this.initialId});
+  const LegalReader({
+    super.key,
+    required this.laws,
+    this.initialId,
+    this.embedded = false,
+    this.onLawChanged,
+  });
   final List<Law> laws;
   final int? initialId;
+  final bool embedded;
+  final ValueChanged<int>? onLawChanged;
   @override
   ConsumerState<LegalReader> createState() => _LegalReaderState();
 }
@@ -25,9 +33,12 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
   bool speaking = false;
   int generation = 0;
   final scroll = ScrollController();
+  SpeechService? speech;
   @override
   void initState() {
     super.initState();
+    speech = ref.read(speechProvider);
+    controls = !widget.embedded;
     final settings = ref.read(studyProvider);
     size = settings.readerSize;
     tone = settings.readerTone;
@@ -36,6 +47,30 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.laws.isNotEmpty) _record();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant LegalReader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.laws.indexWhere((l) => l.id == widget.initialId);
+    final target = next < 0 ? 0 : next;
+    if (target != index || oldWidget.initialId != widget.initialId) {
+      if (index < oldWidget.laws.length &&
+          index < widget.laws.length &&
+          oldWidget.laws[index].id == widget.laws[index].id &&
+          target == index)
+        return;
+      generation++;
+      speech?.stop();
+      speaking = false;
+      index = target;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.laws.isNotEmpty) {
+          if (scroll.hasClients) scroll.jumpTo(0);
+          _record();
+        }
+      });
+    }
   }
 
   @override
@@ -66,6 +101,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     });
     if (scroll.hasClients) scroll.jumpTo(0);
     _record();
+    widget.onLawChanged?.call(widget.laws[index].id);
   }
 
   Future<void> _speak() async {
@@ -80,13 +116,15 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     await speakStudy(
       context,
       ref,
-      '${law.title}. ${law.text}. توضیح آموزشی. ${law.note}',
+      '${law.title}. ${law.text}. توضیح ارائه دهنده. ${law.note}',
     );
     if (mounted && generation == current) setState(() => speaking = false);
   }
 
   @override
   void dispose() {
+    generation++;
+    speech?.stop();
     scroll.dispose();
     super.dispose();
   }
@@ -119,6 +157,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
       child: Scaffold(
         backgroundColor: paper,
         appBar: AppBar(
+          automaticallyImplyLeading: !widget.embedded,
           backgroundColor: paper,
           foregroundColor: text,
           title: Text(law.folder, style: const TextStyle(fontSize: 15)),
@@ -305,23 +344,39 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                       const SizedBox(height: 28),
                       Divider(color: secondary.withValues(alpha: .3)),
                       const SizedBox(height: 18),
-                      Text(
-                        'توضیح آموزشی',
-                        style: TextStyle(
-                          fontSize: size - 3,
-                          color: secondary,
-                          fontWeight: FontWeight.bold,
+                      if (law.note.trim().isNotEmpty)
+                        Theme(
+                          data: Theme.of(
+                            context,
+                          ).copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            key: ValueKey('reader-note-${law.id}'),
+                            tilePadding: EdgeInsets.zero,
+                            iconColor: secondary,
+                            collapsedIconColor: secondary,
+                            title: Text(
+                              'توضیح ارائه دهنده',
+                              style: TextStyle(
+                                fontSize: size - 3,
+                                color: secondary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: SelectableText(
+                                  law.note,
+                                  style: TextStyle(
+                                    fontSize: size - 2,
+                                    height: 2.3,
+                                    color: secondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      SelectableText(
-                        law.note,
-                        style: TextStyle(
-                          fontSize: size - 2,
-                          height: 2.3,
-                          color: secondary,
-                        ),
-                      ),
                       const SizedBox(height: 22),
                       Wrap(
                         spacing: 10,
@@ -335,7 +390,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                               await Clipboard.setData(
                                 ClipboardData(
                                   text:
-                                      '${law.title}\n${law.text}\n${law.folder}\nگزیده آموزشی پرتوی قانون',
+                                      '${law.title}\n${law.text}\n${law.folder}\nارجاع: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}\n${law.sourceUrl}',
                                 ),
                               );
                               if (context.mounted)

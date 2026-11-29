@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'content_import.dart';
 import 'design_system.dart';
+import 'search.dart';
 import 'content_repository.dart';
 import 'exam_session_provider.dart';
 import 'exam_resume_card.dart';
@@ -295,6 +296,7 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SearchEntryBar(data: widget.current ?? emptySearchContent),
               WorkspaceHeading(
                 study.name.isEmpty
                     ? 'فضای یادگیری شما'
