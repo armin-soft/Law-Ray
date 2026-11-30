@@ -34,9 +34,12 @@ jobs:
             fi
           }
           checked python3 -m unittest discover -s tool/tests -v
+          checked python3 tool/audit_production_assets.py --output build/security/source-assets.json
           checked flutter pub get
           checked flutter analyze --no-fatal-infos
-          checked flutter test --reporter expanded
+          checked flutter test --coverage --reporter expanded
+          checked flutter build bundle --release
+          checked python3 tool/audit_production_assets.py --bundle build/flutter_assets --output build/security/built-assets.json
           mkdir -p build/security
           flutter pub deps --json > build/security/dependency-inventory.json
           cp pubspec.lock build/security/pubspec.lock
@@ -46,6 +49,13 @@ jobs:
         with:
           name: partove-ghanoun-security-report
           path: build/security/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: partove-ghanoun-test-coverage
+          path: coverage/lcov.info
           if-no-files-found: ignore
           retention-days: 14
       - name: Interface captures from Flutter tests

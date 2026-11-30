@@ -11,30 +11,40 @@ const contentCacheKey = 'content_cache_v1';
 class ContentRepository {
   ContentRepository({
     required this.preferences,
-    required this.loadBundled,
     required this.endpoint,
     http.Client? client,
     this.timeout = const Duration(seconds: 10),
-    this.requireProvenance = false,
   }) : _client = client ?? http.Client();
   final SharedPreferences preferences;
-  final Future<String> Function() loadBundled;
   final String endpoint;
   final Duration timeout;
-  final bool requireProvenance;
   final http.Client _client;
   static const maxBytes = 2 * 1024 * 1024;
   void close() => _client.close();
   bool _secure(Uri uri) =>
       uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
+  Content _decode(
+    String text, {
+    bool isImported = false,
+    bool isRemote = false,
+    bool isCached = false,
+  }) {
+    if (utf8.encode(text).length > maxBytes) {
+      throw const FormatException('حجم بانک ذخیره شده بیش از حد مجاز است.');
+    }
+    return Content.decode(
+      text,
+      isImported: isImported,
+      isRemote: isRemote,
+      isCached: isCached,
+      requireProvenance: true,
+    );
+  }
+
   Future<Content> load() async {
     final imported = preferences.getString(importedContentKey);
     if (imported != null) {
-      return Content.decode(
-        imported,
-        isImported: true,
-        requireProvenance: true,
-      );
+      return _decode(imported, isImported: true);
     }
     if (endpoint.isNotEmpty) {
       final uri = Uri.tryParse(endpoint);
@@ -48,11 +58,7 @@ class ContentRepository {
             throw TimeoutException('دریافت محتوا بیش از حد طول کشید.');
           },
         );
-        final content = Content.decode(
-          text,
-          isRemote: true,
-          requireProvenance: requireProvenance,
-        );
+        final content = _decode(text, isRemote: true);
         try {
           await preferences.setString(
             contentCacheKey,
@@ -68,20 +74,15 @@ class ContentRepository {
             preferences.getString(contentCacheKey) ?? 'null',
           );
           if (cached is Map && cached['endpoint'] == endpoint) {
-            return Content.decode(
-              cached['body'] as String,
-              isCached: true,
-              requireProvenance: requireProvenance,
-            );
+            return _decode(cached['body'] as String, isCached: true);
           }
         } on Object {
-          /* A bad or foreign cache never blocks bundled content. */
+          /* Invalid or foreign cached content is never displayed. */
         }
       }
     }
-    return Content.decode(
-      await loadBundled(),
-      requireProvenance: requireProvenance,
+    throw const FormatException(
+      'بانک معتبر در دسترس نیست. اتصال و منبع را بررسی کنید یا بانک دارای منبع وارد کنید.',
     );
   }
 

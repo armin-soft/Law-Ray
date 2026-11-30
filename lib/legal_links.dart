@@ -19,6 +19,19 @@ List<Question> linkedQuestions(Content data, int lawId) => data.questions
     .where((q) => q.lawIds.contains(lawId))
     .toList(growable: false);
 
+/// Keep result titles within the persisted result contract even if a document
+/// has a very long title. Its complete title stays in the exam subtitle.
+Exam linkedPracticeExam(Law law) => Exam(
+  id: 'linked-${law.id}',
+  title: 'تمرین سوالات مرتبط',
+  subtitle: law.title,
+  subject: 'همه',
+  level: 'تمرین',
+  minutes: 30,
+  color: 'green',
+  icon: 'Landmark',
+);
+
 class LegalLinks extends ConsumerWidget {
   const LegalLinks({super.key, required this.law});
   final Law law;
@@ -75,17 +88,7 @@ class LegalLinks extends ConsumerWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => QuizScreen(
-                        exam: Exam(
-                          id: 'linked-${law.id}',
-                          title: 'تمرین مرتبط: ${law.title}',
-                          subtitle:
-                              'سوالات پیوند داده شده توسط ارائه دهنده بانک',
-                          subject: 'همه',
-                          level: 'تمرین',
-                          minutes: 30,
-                          color: 'green',
-                          icon: 'Landmark',
-                        ),
+                        exam: linkedPracticeExam(law),
                         data: data,
                         questionOverride: questions.take(500).toList(),
                       ),

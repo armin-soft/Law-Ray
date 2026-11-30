@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'content_repository.dart';
+import 'exam_draft.dart';
 import 'models.dart';
 import 'storage.dart';
 import 'study_models.dart';
@@ -52,8 +53,19 @@ Future<void> importProvidedContent(
   BackupData snapshot,
 ) async {
   final content = decodeProvidedContent(text);
-  if (prefs.containsKey(activeExamKey))
-    throw StateError('ابتدا آزمون ناتمام را به پایان برسانید.');
+  final active = prefs.getString(activeExamKey);
+  if (active != null) {
+    var recoverable = false;
+    try {
+      ExamDraft.decode(active);
+      recoverable = true;
+    } on Object {
+      // A corrupt record is not a resumable exam. The import journal removes it
+      // only after the incoming bank and personal snapshot have been validated.
+    }
+    if (recoverable)
+      throw StateError('ابتدا آزمون ناتمام را به پایان برسانید.');
+  }
   String? oldId;
   try {
     final old = prefs.getString(importedContentKey);

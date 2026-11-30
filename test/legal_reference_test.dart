@@ -101,6 +101,19 @@ void main() {
       expect(catalog.find('نظریات مشورتی').single.id, '3');
     },
   );
+  test('long document titles cannot break linked quiz persistence', () {
+    final long = Law(
+      id: 9,
+      folder: 'تست',
+      title: 'عنوان بسیار طولانی ' * 30,
+      text: 'متن تست',
+      note: '',
+    );
+    final exam = linkedPracticeExam(long);
+    expect(exam.title.length, lessThanOrEqualTo(160));
+    expect(exam.subtitle, long.title);
+    expect(Exam.fromJson(exam.toJson()).id, 'linked-9');
+  });
   for (final value in [
     'unknownKind',
     'missingLink',

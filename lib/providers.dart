@@ -123,10 +123,6 @@ final contentProvider = FutureProvider<Content>((ref) {
   final repository = ContentRepository(
     preferences: ref.read(preferencesProvider),
     endpoint: endpoint,
-    requireProvenance: true,
-    loadBundled: () async => throw const FormatException(
-      'بانک محتوای دارای منبع هنوز وارد نشده است.',
-    ),
   );
   ref.onDispose(repository.close);
   return repository.load();

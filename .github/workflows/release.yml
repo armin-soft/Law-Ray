@@ -42,6 +42,7 @@ jobs:
       - name: Test and review resolved dependencies
         run: |
           python3 -m unittest discover -s tool/tests -v
+          python3 tool/audit_production_assets.py --output build/security/source-assets.json
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test --reporter expanded
@@ -72,6 +73,7 @@ jobs:
           fi
           "$analyzer" manifest print "$apk" > build/security/merged-manifest.xml
           python3 tool/audit_android_manifest.py build/security/merged-manifest.xml --output build/security/manifest-audit.json
+          python3 tool/audit_production_assets.py --apk "$apk" --output build/security/apk-assets.json
           flutter --version --machine > build/security/flutter-version.json
           sha256sum "$apk" > build/security/SHA256SUMS
           mkdir -p build/release-delivery
