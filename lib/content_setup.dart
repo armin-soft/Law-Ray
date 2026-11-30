@@ -5,6 +5,7 @@ import 'content_import.dart';
 import 'design_system.dart';
 import 'search.dart';
 import 'legal_services.dart';
+import 'exam_home.dart';
 import 'content_repository.dart';
 import 'exam_session_provider.dart';
 import 'exam_resume_card.dart';
@@ -292,6 +293,34 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
           'میز مطالعه شما',
           subtitle: 'ابزارهای روزمره، کنار هم.',
         ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  focus.running
+                      ? 'جلسه تمرکز فعال'
+                      : focus.paused
+                      ? 'جلسه متوقف شده'
+                      : 'زمان سنج شخصی مطالعه',
+                ),
+                TextButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () => openStudyPage(context, const FocusScreen()),
+                  icon: const Icon(Icons.timelapse_rounded),
+                  label: Text(
+                    focus.running || focus.paused
+                        ? 'ادامه جلسه تمرکز'
+                        : 'شروع تمرکز',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         WorkspaceGrid(
           maximum: 2,
           minimumWidth: 138,
@@ -381,7 +410,7 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                 onProfile: () => editProfile(context, ref),
               ),
               SearchEntryBar(data: widget.current ?? emptySearchContent),
-              LegalServices(
+              ExamHome(
                 data: widget.current ?? emptySearchContent,
                 onManage: () => openStudyPage(
                   context,
@@ -395,33 +424,18 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                 ),
               ),
               const SizedBox(height: 24),
-              WorkspaceHero(
-                eyebrow: focus.running
-                    ? 'جلسه تمرکز فعال'
-                    : focus.paused
-                    ? 'جلسه متوقف شده'
-                    : 'فضای شخصی مطالعه',
-                title: focus.running
-                    ? 'مطالعه شما ادامه دارد.'
-                    : 'یک قدم، با تمرکز.',
-                description: 'زمانی برای یادگیری، با ریتم خودتان.',
-                actions: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFF0D9A7),
-                      foregroundColor: const Color(0xFF183C30),
-                    ),
-                    onPressed: busy
-                        ? null
-                        : () => openStudyPage(context, const FocusScreen()),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(
-                      focus.running || focus.paused
-                          ? 'ادامه جلسه تمرکز'
-                          : 'شروع تمرکز',
+              LegalServices(
+                data: widget.current ?? emptySearchContent,
+                onManage: () => openStudyPage(
+                  context,
+                  Scaffold(
+                    appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+                    body: ContentSetupPanel(
+                      current: widget.current,
+                      manageOnly: true,
                     ),
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 24),
               WorkspaceMetricStrip(

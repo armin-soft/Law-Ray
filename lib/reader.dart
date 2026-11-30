@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'models.dart';
 import 'legal_links.dart';
+import 'law_commentary.dart';
 import 'study_models.dart' show matchesSearch;
 import 'providers.dart';
 import 'study_provider.dart';
@@ -129,11 +130,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     }
     setState(() => speaking = true);
     final law = widget.laws[index];
-    await speakStudy(
-      context,
-      ref,
-      '${law.title}. ${law.text}. توضیح ارائه دهنده. ${law.note}',
-    );
+    await speakStudy(context, ref, '${law.title}. ${law.text}');
     if (mounted && generation == current) setState(() => speaking = false);
   }
 
@@ -291,7 +288,7 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                       ),
                     ),
                     IconButton(
-                      tooltip: speaking ? 'توقف خواندن' : 'خواندن ماده و تفسیر',
+                      tooltip: speaking ? 'توقف خواندن' : 'خواندن متن ماده',
                       onPressed: _speak,
                       icon: Icon(
                         speaking
@@ -369,39 +366,11 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                       const SizedBox(height: 28),
                       Divider(color: secondary.withValues(alpha: .3)),
                       const SizedBox(height: 18),
-                      if (law.note.trim().isNotEmpty)
-                        Theme(
-                          data: Theme.of(
-                            context,
-                          ).copyWith(dividerColor: Colors.transparent),
-                          child: ExpansionTile(
-                            key: ValueKey('reader-note-${law.id}'),
-                            tilePadding: EdgeInsets.zero,
-                            iconColor: secondary,
-                            collapsedIconColor: secondary,
-                            title: Text(
-                              'توضیح ارائه دهنده',
-                              style: TextStyle(
-                                fontSize: size - 3,
-                                color: secondary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: SelectableText(
-                                  law.note,
-                                  style: TextStyle(
-                                    fontSize: size - 2,
-                                    height: 2.3,
-                                    color: secondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      LawCommentary(
+                        law: law,
+                        color: secondary,
+                        fontSize: size - 2,
+                      ),
                       const SizedBox(height: 22),
                       Wrap(
                         spacing: 10,

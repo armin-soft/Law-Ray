@@ -174,7 +174,7 @@ void main() {
         isFalse,
       );
       expect(find.text(data.laws.first.note), findsNothing);
-      final explanation = find.text('توضیح ارائه دهنده');
+      final explanation = find.text('تفسیر و توضیح ماده');
       await tester.ensureVisible(explanation);
       await tester.tap(explanation);
       await tester.pumpAndSettle();

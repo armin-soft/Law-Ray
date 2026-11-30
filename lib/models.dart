@@ -151,18 +151,29 @@ class Law {
     required this.note,
     this.citation = '',
     this.sourceUrl = '',
+    this.noteCitation = '',
+    this.noteSourceUrl = '',
     this.kind = LegalDocumentKind.statute,
     this.year,
     this.number = '',
     this.relatedLawIds = const [],
   });
   final int id;
-  final String folder, title, text, note, citation, sourceUrl;
+  final String folder,
+      title,
+      text,
+      note,
+      citation,
+      sourceUrl,
+      noteCitation,
+      noteSourceUrl;
   final LegalDocumentKind kind;
   final int? year;
   final String number;
   final List<int> relatedLawIds;
   factory Law.fromJson(Map<String, dynamic> json) => Law(
+    noteCitation: persianText(json['noteCitation'] as String? ?? ''),
+    noteSourceUrl: json['noteSourceUrl'] as String? ?? '',
     kind: LegalDocumentKind.parse(json['kind']),
     year: json['year'] as int?,
     number: persianText(json['number'] as String? ?? ''),
@@ -349,6 +360,7 @@ class Content {
     for (final url in [
       ...questions.map((q) => q.sourceUrl),
       ...laws.map((l) => l.sourceUrl),
+      ...laws.map((l) => l.noteSourceUrl),
     ]) {
       if (url.isEmpty) continue;
       final uri = Uri.tryParse(url);
@@ -387,7 +399,8 @@ class Content {
           law.folder.trim().isEmpty ||
           law.text.trim().isEmpty ||
           law.text.length > 100000 ||
-          law.note.length > 100000)
+          law.note.length > 100000 ||
+          law.noteCitation.length > 2000)
         throw const FormatException('ماده یا پوشه قانون معتبر نیست.');
     }
   }

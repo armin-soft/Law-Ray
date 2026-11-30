@@ -97,8 +97,6 @@ class LegalServices extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const IranianReferencesEntry(),
-        const SizedBox(height: 16),
         const WorkspaceHeading(
           'دسترسی حقوقی',
           subtitle: 'از مرجع تا مطالعه و آزمون، مستقیم وارد شوید.',
@@ -142,6 +140,7 @@ class LegalServices extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
+                              const IranianReferencesEntry(),
                               Text(
                                 entry.title,
                                 style: const TextStyle(

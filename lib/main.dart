@@ -18,6 +18,8 @@ import 'study_screens.dart';
 import 'reader.dart';
 import 'legal_services.dart';
 import 'iranian_references.dart';
+import 'exam_home.dart';
+import 'law_commentary.dart';
 import 'search.dart';
 import 'exam_resume_card.dart';
 import 'study_ui.dart';
@@ -825,6 +827,17 @@ class Dashboard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExamResumeCard(data: data),
+        ExamHome(
+          data: data,
+          onManage: () => openStudyPage(
+            context,
+            Scaffold(
+              appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+              body: ContentSetupPanel(current: data, manageOnly: true),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
         LegalServices(
           data: data,
           onManage: () => openStudyPage(
@@ -1247,7 +1260,7 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
               (kind == null || l.kind == kind) &&
               (year == null || l.year == year) &&
               matchesSearch(
-                '${l.title} ${l.folder} ${l.text} ${l.note} ${l.citation} ${l.number} ${l.year == null ? '' : fa(l.year!)}',
+                '${l.title} ${l.folder} ${l.text} ${l.note} ${l.noteCitation} ${l.citation} ${l.number} ${l.year == null ? '' : fa(l.year!)}',
                 query,
               ),
         )
@@ -1607,48 +1620,7 @@ class LawTile extends ConsumerWidget {
                   style: const TextStyle(fontSize: 14, height: 2.5, color: ink),
                 ),
                 const SizedBox(height: 10),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  title: const Text(
-                    'نمایش تفسیر آموزشی',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF806838)),
-                  ),
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: background,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SelectableText(
-                            law.note,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 2.2,
-                              color: muted,
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => readAloud(context, ref, law.note),
-                            icon: const Icon(
-                              Icons.volume_up_outlined,
-                              size: 18,
-                            ),
-                            label: const Text(
-                              'خواندن تفسیر',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                LawCommentary(law: law),
               ],
             ),
           ),
