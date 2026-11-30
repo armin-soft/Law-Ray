@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'models.dart';
+import 'legal_links.dart';
+import 'study_models.dart' show matchesSearch;
 import 'providers.dart';
 import 'study_provider.dart';
 import 'study_screens.dart' show editStudyNote;
@@ -104,6 +106,17 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
     widget.onLawChanged?.call(widget.laws[index].id);
   }
 
+  Future<void> _jump() async {
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => DocumentJumpSheet(laws: widget.laws),
+    );
+    if (!mounted || target == null) return;
+    _move(target);
+  }
+
   Future<void> _speak() async {
     final current = ++generation;
     if (speaking) {
@@ -162,6 +175,11 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
           foregroundColor: text,
           title: Text(law.folder, style: const TextStyle(fontSize: 15)),
           actions: [
+            IconButton(
+              tooltip: 'رفتن به ماده یا مدرک',
+              onPressed: _jump,
+              icon: const Icon(Icons.format_list_numbered_rtl_rounded),
+            ),
             IconButton(
               tooltip: 'نمایش یا پنهان کردن ابزار مطالعه',
               onPressed: () => setState(() => controls = !controls),
@@ -332,6 +350,10 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                           ),
                         ),
                       ),
+                      Text(
+                        '${law.kind.label}${law.number.isEmpty ? '' : ' • شماره ${law.number}'}${law.year == null ? '' : ' • سال ${fa(law.year!)}'}',
+                        style: TextStyle(color: secondary, fontSize: 12),
+                      ),
                       const SizedBox(height: 25),
                       SelectableText(
                         law.text,
@@ -417,6 +439,8 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
                         ],
                       ),
                       const SizedBox(height: 22),
+                      LegalLinks(law: law),
+                      const SizedBox(height: 22),
                       Text(
                         'ارجاع منبع: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}\n${law.sourceUrl}\nمنبع و آخرین اصلاحات را پیش از استناد حقوقی بررسی کنید.',
                         style: TextStyle(
@@ -431,6 +455,76 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bounded, searchable contents sheet. It never guesses a legal article number.
+class DocumentJumpSheet extends StatefulWidget {
+  const DocumentJumpSheet({super.key, required this.laws});
+  final List<Law> laws;
+  @override
+  State<DocumentJumpSheet> createState() => _DocumentJumpSheetState();
+}
+
+class _DocumentJumpSheetState extends State<DocumentJumpSheet> {
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final entries = widget.laws
+        .asMap()
+        .entries
+        .where(
+          (entry) => matchesSearch(
+            '${entry.value.title} ${entry.value.number} ${entry.value.folder}',
+            query,
+          ),
+        )
+        .toList();
+    return FractionallySizedBox(
+      heightFactor: .85,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          18,
+          18,
+          18 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'رفتن به ماده یا مدرک',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              autofocus: true,
+              onChanged: (value) => setState(() => query = value),
+              decoration: const InputDecoration(
+                labelText: 'عنوان، شماره یا پوشه',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('${fa(entries.length)} مدرک'),
+            if (entries.isEmpty) const Text('مدرکی با این عبارت پیدا نشد.'),
+            Expanded(
+              child: ListView.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return ListTile(
+                    title: Text(entry.value.title),
+                    subtitle: Text(entry.value.folder),
+                    onTap: () => Navigator.pop(context, entry.key),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

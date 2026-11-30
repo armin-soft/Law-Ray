@@ -47,7 +47,8 @@ class SearchCatalog {
             title: law.title,
             subtitle: law.folder,
             body: law.text,
-            searchExtra: law.note,
+            searchExtra:
+                '${law.note} ${law.kind.label} ${law.number} ${law.year == null ? '' : fa(law.year!)}',
             citation: law.citation,
           ),
         for (final exam in data.exams)

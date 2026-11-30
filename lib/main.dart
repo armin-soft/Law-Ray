@@ -16,6 +16,7 @@ import 'quiz.dart';
 import 'study_provider.dart';
 import 'study_screens.dart';
 import 'reader.dart';
+import 'legal_services.dart';
 import 'search.dart';
 import 'exam_resume_card.dart';
 import 'study_ui.dart';
@@ -817,246 +818,42 @@ class Dashboard extends ConsumerWidget {
   final ValueChanged<int> onNavigate;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.watch(preferencesControllerProvider);
-    final readCount = data.laws.where((l) => prefs.read.contains(l.id)).length;
+    final lastId = ref.watch(studyProvider).lastLawId;
+    final last = data.laws.where((law) => law.id == lastId).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExamResumeCard(data: data),
-        WorkspaceHero(
-          eyebrow: 'از مطالعه تا تمرین',
-          title: 'دانسته ها را به کار بگیرید.',
-          description: 'مطالعه و تمرین، با محتوای بانک شما.',
-          actions: [
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF0D9A7),
-                foregroundColor: const Color(0xFF183C30),
-              ),
-              onPressed: data.exams.isEmpty
-                  ? null
-                  : () => openExam(context, data.exams.first, data),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('شروع یادگیری و آزمون'),
+        LegalServices(
+          data: data,
+          onManage: () => openStudyPage(
+            context,
+            Scaffold(
+              appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+              body: ContentSetupPanel(current: data, manageOnly: true),
             ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => onNavigate(2),
-              child: const Text('ورود به کتابخانه  ‹'),
-            ),
-          ],
+          ),
         ),
+        if (last != null) ...[
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('ادامه آخرین مطالعه'),
+              subtitle: Text(last.title),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => openStudyPage(
+                context,
+                LegalReader(laws: data.laws, initialId: last.id),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
-        LayoutBuilder(
-          builder: (context, c) => Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              StatTile(
-                width: adaptiveItemWidth(
-                  context,
-                  c.maxWidth,
-                  minimumWidth: 160,
-                  maximum: 4,
-                ),
-                title: 'آزمون های آموزشی',
-                value: fa(data.exams.length),
-                unit: 'آزمون',
-                icon: Icons.assignment_outlined,
-                color: green,
-              ),
-              StatTile(
-                width: adaptiveItemWidth(
-                  context,
-                  c.maxWidth,
-                  minimumWidth: 160,
-                  maximum: 4,
-                ),
-                title: 'کتابخانه حقوقی',
-                value: fa(data.books.length),
-                unit: 'مجموعه',
-                icon: Icons.menu_book_outlined,
-                color: const Color(0xFFB79B63),
-              ),
-              StatTile(
-                width: adaptiveItemWidth(
-                  context,
-                  c.maxWidth,
-                  minimumWidth: 160,
-                  maximum: 4,
-                ),
-                title: 'مواد قانونی',
-                value: fa(data.laws.length),
-                unit: 'ماده',
-                icon: Icons.balance_outlined,
-                color: const Color(0xFF7698A4),
-              ),
-              StatTile(
-                width: adaptiveItemWidth(
-                  context,
-                  c.maxWidth,
-                  minimumWidth: 160,
-                  maximum: 4,
-                ),
-                title: 'درصد کل پاسخ های صحیح',
-                value: fa(
-                  prefs.history
-                      .fold<Score>(
-                        const Score(correct: 0, wrong: 0, unanswered: 0),
-                        (sum, r) => sum + r.score,
-                      )
-                      .percentText,
-                ),
-                unit: 'درصد',
-                icon: Icons.trending_up,
-                color: const Color(0xFFC08D73),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        StudyQuickActions(data: data),
-        SectionTitle(
-          'آزمون های پیشنهادی',
-          action: 'همه آزمون ها',
-          onTap: () => onNavigate(1),
-        ),
-        const SizedBox(height: 12),
-        ExamGrid(exams: data.exams.take(3).toList(), data: data),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFF203F32),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(
-                    Icons.local_fire_department_outlined,
-                    color: Color(0xFFD7CCA6),
-                    size: 21,
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'تمرین پیشنهادی',
-                      style: TextStyle(fontSize: 12, color: Color(0xFFD7CCA6)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 13),
-              const Text(
-                'تمرین با بانک فعلی',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'با یک آزمون کوتاه، دانسته هایت را به چالش بکش.',
-                style: TextStyle(color: Color(0xFFB3C1A8), fontSize: 12),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFE2E8CB),
-                  foregroundColor: ink,
-                ),
-                onPressed: data.exams.isEmpty
-                    ? null
-                    : () => openExam(context, data.exams.last, data),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(child: Text('من آماده ام')),
-                    SizedBox(width: 35),
-                    Icon(Icons.arrow_back, size: 18),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        SectionTitle(
-          'یک قانون، یک نکته',
-          action: 'همه قوانین',
-          onTap: () => onNavigate(3),
-        ),
-        const SizedBox(height: 12),
-        if (data.laws.isNotEmpty)
-          LawTile(law: data.laws.first)
-        else
-          const InfoBox('در بانک فعلی ماده قانونی وجود ندارد.'),
-        const SizedBox(height: 22),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(23),
-            child: Column(
-              children: [
-                const SectionTitle('قدم های کوچک، پیشرفت بزرگ'),
-                const SizedBox(height: 20),
-                Semantics(
-                  label:
-                      '${fa(readCount)} ماده مطالعه شده از ${fa(data.laws.length)} ماده بانک',
-                  child: SizedBox(
-                    width: 115,
-                    height: 115,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: data.laws.isEmpty
-                                ? 0
-                                : readCount / data.laws.length,
-                            strokeWidth: 7,
-                            backgroundColor: const Color(0xFFECF1E5),
-                            color: const Color(0xFF8FA778),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${fa(readCount)} از ${fa(data.laws.length)}',
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    color: green,
-                                  ),
-                                ),
-                                const Text(
-                                  'ماده مطالعه شده',
-                                  style: TextStyle(color: muted, fontSize: 9),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 15),
-                TextButton(
-                  onPressed: () => onNavigate(3),
-                  child: const Text('ادامه مسیر یادگیری  ←'),
-                ),
-              ],
-            ),
-          ),
+        OutlinedButton.icon(
+          onPressed: () => onNavigate(5),
+          icon: const Icon(Icons.edit_calendar_outlined),
+          label: const Text('ابزارهای شخصی و برنامه مطالعه'),
         ),
       ],
     );
@@ -1396,15 +1193,25 @@ class LawDirectoryView extends ConsumerStatefulWidget {
     super.key,
     required this.data,
     this.onlySaved = false,
+    this.initialKind,
   });
   final Content data;
   final bool onlySaved;
+  final LegalDocumentKind? initialKind;
   @override
   ConsumerState<LawDirectoryView> createState() => _LawDirectoryViewState();
 }
 
 class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
   String? folder;
+  LegalDocumentKind? kind;
+  int? year;
+  @override
+  void initState() {
+    super.initState();
+    kind = widget.initialKind;
+  }
+
   int? selectedId;
   String query = '';
   final controller = TextEditingController();
@@ -1414,6 +1221,8 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
     if (oldWidget.onlySaved != widget.onlySaved ||
         !identical(oldWidget.data, widget.data)) {
       folder = null;
+      kind = widget.initialKind;
+      year = null;
       query = '';
       selectedId = null;
       controller.clear();
@@ -1434,8 +1243,10 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
           (l) =>
               (!widget.onlySaved || prefs.saved.contains(l.id)) &&
               (folder == null || l.folder == folder) &&
+              (kind == null || l.kind == kind) &&
+              (year == null || l.year == year) &&
               matchesSearch(
-                '${l.title} ${l.folder} ${l.text} ${l.note} ${l.citation}',
+                '${l.title} ${l.folder} ${l.text} ${l.note} ${l.citation} ${l.number} ${l.year == null ? '' : fa(l.year!)}',
                 query,
               ),
         )
@@ -1457,17 +1268,74 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   WorkspaceHeading(
-                    widget.onlySaved ? 'نشان شده های من' : 'قوانین و مقررات',
+                    widget.onlySaved ? 'نشان شده های من' : 'مرجع حقوقی',
                     subtitle: split
                         ? 'از فهرست انتخاب کنید؛ متن در کنار آن باز میشود.'
                         : 'یک ماده را برای ورود به فضای مطالعه انتخاب کنید.',
                   ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('همه مدارک'),
+                        selected: kind == null,
+                        onSelected: (_) => setState(() {
+                          kind = null;
+                          folder = null;
+                          year = null;
+                        }),
+                      ),
+                      for (final value in LegalDocumentKind.values)
+                        ChoiceChip(
+                          label: Text(value.label),
+                          selected: kind == value,
+                          onSelected: (_) => setState(() {
+                            kind = value;
+                            folder = null;
+                            year = null;
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  InputDecorator(
+                    decoration: const InputDecoration(labelText: 'سال مدرک'),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        key: const ValueKey('directory-year'),
+                        isExpanded: true,
+                        value: year,
+                        hint: const Text('همه سال ها'),
+                        items: [
+                          const DropdownMenuItem<int>(
+                            value: null,
+                            child: Text('همه سال ها'),
+                          ),
+                          for (final value
+                              in (widget.data.laws
+                                  .where((l) => kind == null || l.kind == kind)
+                                  .map((l) => l.year)
+                                  .whereType<int>()
+                                  .toSet()
+                                  .toList()
+                                ..sort((a, b) => b.compareTo(a))))
+                            DropdownMenuItem(
+                              value: value,
+                              child: Text(fa(value)),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => year = value),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                     key: const ValueKey('directory-query'),
                     controller: controller,
                     onChanged: (v) => setState(() => query = v),
                     decoration: InputDecoration(
-                      labelText: 'جستجو در متن، توضیح و ارجاع',
+                      labelText: 'جستجو در متن، شماره و ارجاع',
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: query.isEmpty
                           ? null
@@ -1573,7 +1441,7 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      '${law.folder}\n${prefs.read.contains(law.id) ? 'مطالعه شده' : 'مطالعه نشده'}',
+                      '${law.kind.label} • ${law.folder}${law.year == null ? '' : ' • ${fa(law.year!)}'}\n${prefs.read.contains(law.id) ? 'مطالعه شده' : 'مطالعه نشده'}',
                       style: const TextStyle(fontSize: 13, height: 1.9),
                     ),
                   ),

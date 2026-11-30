@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'content_import.dart';
 import 'design_system.dart';
 import 'search.dart';
+import 'legal_services.dart';
 import 'content_repository.dart';
 import 'exam_session_provider.dart';
 import 'exam_resume_card.dart';
@@ -380,6 +381,20 @@ class _ContentSetupPanelState extends ConsumerState<ContentSetupPanel> {
                 onProfile: () => editProfile(context, ref),
               ),
               SearchEntryBar(data: widget.current ?? emptySearchContent),
+              LegalServices(
+                data: widget.current ?? emptySearchContent,
+                onManage: () => openStudyPage(
+                  context,
+                  Scaffold(
+                    appBar: AppBar(title: const Text('منبع و ورود محتوا')),
+                    body: ContentSetupPanel(
+                      current: widget.current,
+                      manageOnly: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
               WorkspaceHero(
                 eyebrow: focus.running
                     ? 'جلسه تمرکز فعال'

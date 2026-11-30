@@ -44,7 +44,9 @@ class Question {
     required this.explanation,
     this.citation = '',
     this.sourceUrl = '',
+    this.lawIds = const [],
   });
+  final List<int> lawIds;
   final int id;
   final String subject, text, explanation, citation, sourceUrl;
   final List<String> options;
@@ -58,6 +60,7 @@ class Question {
     'explanation': explanation,
     'citation': citation,
     'sourceUrl': sourceUrl,
+    'lawIds': lawIds,
   };
   factory Question.fromJson(Map<String, dynamic> json) {
     final options = List<String>.from(
@@ -70,6 +73,7 @@ class Question {
       );
     }
     return Question(
+      lawIds: List<int>.from(json['lawIds'] as List? ?? const []),
       id: json['id'] as int,
       subject: persianText(json['subject'] as String),
       text: persianText(json['text'] as String),
@@ -122,6 +126,22 @@ class Exam {
   }
 }
 
+enum LegalDocumentKind {
+  statute('قوانین و مقررات'),
+  judgment('آراء وحدت رویه'),
+  advisory('نظریات مشورتی');
+
+  const LegalDocumentKind(this.label);
+  final String label;
+  static LegalDocumentKind parse(Object? value) {
+    if (value == null) return statute;
+    return values.firstWhere(
+      (kind) => kind.name == value,
+      orElse: () => throw const FormatException('نوع مدرک حقوقی معتبر نیست.'),
+    );
+  }
+}
+
 class Law {
   const Law({
     required this.id,
@@ -131,10 +151,22 @@ class Law {
     required this.note,
     this.citation = '',
     this.sourceUrl = '',
+    this.kind = LegalDocumentKind.statute,
+    this.year,
+    this.number = '',
+    this.relatedLawIds = const [],
   });
   final int id;
   final String folder, title, text, note, citation, sourceUrl;
+  final LegalDocumentKind kind;
+  final int? year;
+  final String number;
+  final List<int> relatedLawIds;
   factory Law.fromJson(Map<String, dynamic> json) => Law(
+    kind: LegalDocumentKind.parse(json['kind']),
+    year: json['year'] as int?,
+    number: persianText(json['number'] as String? ?? ''),
+    relatedLawIds: List<int>.from(json['relatedLawIds'] as List? ?? const []),
     id: json['id'] as int,
     folder: persianText(json['folder'] as String),
     title: persianText(json['title'] as String),
@@ -265,6 +297,24 @@ class Content {
     ]) {
       if (ids.toSet().length != ids.length)
         throw const FormatException('شناسه تکراری در محتوا.');
+    }
+    final lawIds = content.laws.map((law) => law.id).toSet();
+    for (final ids in [
+      ...content.questions.map((q) => q.lawIds),
+      ...content.laws.map((law) => law.relatedLawIds),
+    ]) {
+      if (ids.length > 100 ||
+          ids.toSet().length != ids.length ||
+          ids.any((id) => !lawIds.contains(id))) {
+        throw const FormatException('پیوند مدرک یا سوال به ماده معتبر نیست.');
+      }
+    }
+    for (final law in content.laws) {
+      if ((law.year != null && (law.year! < 1200 || law.year! > 1600)) ||
+          law.number.length > 80 ||
+          law.relatedLawIds.contains(law.id)) {
+        throw const FormatException('سال، شماره یا پیوند مدرک معتبر نیست.');
+      }
     }
     for (final exam in content.exams) {
       if (content.forExam(exam).isEmpty)
