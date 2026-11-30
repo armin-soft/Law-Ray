@@ -267,6 +267,11 @@ class StudyState {
     'rewardedExamSessions': rewardedExamSessions,
   };
   factory StudyState.fromJson(Map<String, dynamic> j) {
+    final reviews = (j['reviews'] as List)
+        .map((e) => ReviewProgress.fromJson(e as Map<String, dynamic>))
+        .toList();
+    if (reviews.map((e) => e.lawId).toSet().length != reviews.length)
+      throw const FormatException('شناسه مرور تکراری است.');
     final state = StudyState(
       name: persianText(j['name'] as String),
       dailyGoal: j['dailyGoal'] as int,
@@ -276,12 +281,7 @@ class StudyState {
       tasks: (j['tasks'] as List)
           .map((e) => StudyTask.fromJson(e as Map<String, dynamic>))
           .toList(),
-      reviews: {
-        for (final e in (j['reviews'] as List).map(
-          (e) => ReviewProgress.fromJson(e as Map<String, dynamic>),
-        ))
-          e.lawId: e,
-      },
+      reviews: {for (final review in reviews) review.lawId: review},
       focusLogs: (j['focusLogs'] as List)
           .map((e) => FocusLog.fromJson(e as Map<String, dynamic>))
           .toList(),

@@ -176,6 +176,16 @@ void main() {
       );
     },
   );
+  test(
+    'duplicate review IDs cannot silently overwrite progress on restore',
+    () {
+      final value = jsonDecode(backup().encode()) as Map<String, dynamic>;
+      final study = value['study'] as Map<String, dynamic>;
+      final reviews = study['reviews'] as List;
+      reviews.add({...reviews.first as Map<String, dynamic>, 'interval': 30});
+      expect(() => BackupData.decode(jsonEncode(value)), throwsFormatException);
+    },
+  );
   test('Jalali calendar formats a known date with Persian digits', () {
     expect(persianDate(DateTime(2026, 11, 28)), '۷ آذر ۱۴۰۵');
   });

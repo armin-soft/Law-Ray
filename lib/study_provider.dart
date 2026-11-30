@@ -302,7 +302,8 @@ Future<void> applyBackup(SharedPreferences prefs, BackupData backup) async {
   }
   if (!await prefs.remove(activeExamKey))
     throw StateError('پاک کردن آزمون ناتمام انجام نشد.');
-  await prefs.remove('restore_pending_v1');
+  if (!await prefs.remove('restore_pending_v1'))
+    throw StateError('ثبت نهایی بازیابی کامل نشد. دوباره تلاش کنید.');
 }
 
 Future<void> recoverPendingBackup(SharedPreferences prefs) async {

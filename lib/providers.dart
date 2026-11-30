@@ -43,18 +43,25 @@ class PreferencesController extends Notifier<PreferencesState> {
     } on Object {
       /* Keep the app usable if an older local record is corrupt. */
     }
+    // Optional settings may have a stale type after migration or corruption.
+    // Read each independently so one bad value cannot prevent app startup.
+    bool flag(String key) => _prefs.get(key) == true;
+    Set<int> ids(String key) {
+      final value = _prefs.get(key);
+      if (value is! List) return {};
+      return value
+          .whereType<String>()
+          .map(int.tryParse)
+          .whereType<int>()
+          .toSet();
+    }
+
     return PreferencesState(
-      audio: _prefs.getBool('audio') ?? false,
-      large: _prefs.getBool('large') ?? false,
-      contrast: _prefs.getBool('contrast') ?? false,
-      saved: (_prefs.getStringList('saved') ?? [])
-          .map(int.tryParse)
-          .whereType<int>()
-          .toSet(),
-      read: (_prefs.getStringList('read') ?? [])
-          .map(int.tryParse)
-          .whereType<int>()
-          .toSet(),
+      audio: flag('audio'),
+      large: flag('large'),
+      contrast: flag('contrast'),
+      saved: ids('saved'),
+      read: ids('read'),
       history: history,
     );
   }

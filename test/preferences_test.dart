@@ -46,6 +46,29 @@ void main() {
       expect(prefs.getString('history'), encoded);
     },
   );
+  test('wrong optional preference types cannot prevent startup', () async {
+    SharedPreferences.setMockInitialValues({
+      'audio': 'true',
+      'large': 1,
+      'contrast': true,
+      'saved': 'broken',
+      'read': ['10', 'not-an-id', '20'],
+      'history': 123,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [preferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    final state = container.read(preferencesControllerProvider);
+    expect(state.audio, isFalse);
+    expect(state.large, isFalse);
+    expect(state.contrast, isTrue);
+    expect(state.saved, isEmpty);
+    expect(state.read, {10, 20});
+    expect(state.history, isEmpty);
+    expect(prefs.get('saved'), 'broken');
+  });
   test('bookmarks, reading and accessibility preferences persist', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

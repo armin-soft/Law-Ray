@@ -6,6 +6,25 @@ import 'package:partove_ghanoun/providers.dart';
 import 'package:partove_ghanoun/study_models.dart';
 import 'package:partove_ghanoun/study_provider.dart';
 
+class RestoreCommitFailure extends Fake implements SharedPreferences {
+  RestoreCommitFailure(this.delegate);
+  final SharedPreferences delegate;
+  bool failCommit = true;
+  @override
+  Future<bool> setString(String key, String value) =>
+      delegate.setString(key, value);
+  @override
+  Future<bool> setStringList(String key, List<String> value) =>
+      delegate.setStringList(key, value);
+  @override
+  Future<bool> setBool(String key, bool value) => delegate.setBool(key, value);
+  @override
+  Future<bool> remove(String key) async {
+    if (key == 'restore_pending_v1' && failCommit) return false;
+    return delegate.remove(key);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences prefs;
@@ -117,6 +136,33 @@ void main() {
       expect(container.read(preferencesControllerProvider).saved, {10});
       expect(container.read(preferencesControllerProvider).large, isTrue);
       expect(prefs.containsKey('restore_pending_v1'), isFalse);
+    },
+  );
+  test(
+    'restore reports a failed final commit and remains replayable',
+    () async {
+      final store = RestoreCommitFailure(prefs);
+      const backup = BackupData(
+        study: StudyState(name: 'بازیابی'),
+        saved: {10},
+        read: {},
+        history: [],
+      );
+      await expectLater(applyBackup(store, backup), throwsStateError);
+      expect(prefs.containsKey('restore_pending_v1'), isTrue);
+      expect(prefs.getStringList('saved'), ['10']);
+      store.failCommit = false;
+      await applyBackup(
+        store,
+        BackupData.decode(prefs.getString('restore_pending_v1')!),
+      );
+      expect(prefs.containsKey('restore_pending_v1'), isFalse);
+      expect(
+        StudyState.fromJson(
+          jsonDecode(prefs.getString('study_v1')!) as Map<String, dynamic>,
+        ).name,
+        'بازیابی',
+      );
     },
   );
   test('invalid optional local study records do not block startup', () async {
