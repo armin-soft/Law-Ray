@@ -9,6 +9,7 @@ import 'main.dart'
 import 'models.dart';
 import 'providers.dart';
 import 'study_provider.dart';
+import 'study_ui.dart' show studyAction;
 import 'exam_draft.dart';
 import 'exam_session_provider.dart';
 import 'package:share_plus/share_plus.dart';

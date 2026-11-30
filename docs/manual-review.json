@@ -262,8 +262,8 @@
     },
     "docs/MANUAL_LINE_REVIEW.md": {
       "status": "reviewed",
-      "lines": 58,
-      "sha256": "8fa9066ada05d523b02b574f3da25b1a0a78493257503ec5d542b07c60a0e1e9",
+      "lines": 60,
+      "sha256": "450e80de3d9d704ec83a877337929919bd580f63f7740c1cecb622690f94ee31",
       "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/RELEASE_SECURITY.md": {
@@ -394,8 +394,8 @@
     },
     "lib/quiz.dart": {
       "status": "reviewed",
-      "lines": 978,
-      "sha256": "575e664c8d9ddc9f3d2f15b8283e99104d2202a752187c45f1afc4f8f5dbcfd7",
+      "lines": 979,
+      "sha256": "377ef7049b0dc69a7b67c123d230cf92718002e107737fc004e3c604cf0a0bc1",
       "assessment": "Read all preparation, absolute timer, keyboard, immediate feedback, queued persistence, finalization and results. Reviewed final busy-route PopScope and result-share error boundary. SpeechService itself catches plugin errors."
     },
     "lib/reader.dart": {
@@ -652,8 +652,8 @@
     },
     "test/manual_review_regressions_test.dart": {
       "status": "reviewed",
-      "lines": 324,
-      "sha256": "57026d76bc2971862af5e2d471433c30882efc12361ebaab7b51e3628909db46",
+      "lines": 368,
+      "sha256": "3b44bb456c97020cc4147a98904a21cdf258ee8b8ebadc16354c8294bdad530d",
       "assessment": "Authored and read all seven regressions: focus write error/retry/date/deduplication, unbound restore, provenance export, hidden flashcard commentary/speech, questions-only exam route, short landscape empty category and blocked back during initial write. Execution tracked separately."
     }
   }

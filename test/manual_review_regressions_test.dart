@@ -76,6 +76,7 @@ void main() {
     Widget child, {
     Size size = const Size(390, 844),
     double scale = 1,
+    Map<String, Object> initial = const {},
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -83,7 +84,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(initial);
     final prefs = await SharedPreferences.getInstance();
     speech.spoken.clear();
     await tester.pumpWidget(
@@ -274,6 +275,49 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'a new law note cannot overwrite a detached old bank note with the same law number',
+    (tester) async {
+      final old = StudyNote(
+        id: 'law-10',
+        title: 'یادداشت بانک قدیمی',
+        body: 'متن حفظ شده',
+        updatedAt: DateTime(2026),
+      );
+      await show(
+        tester,
+        Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () => editStudyNote(context, ref, law: law),
+              child: const Text('edit'),
+            ),
+          ),
+        ),
+        initial: {
+          'study_v1': jsonEncode(StudyState(notes: [old]).toJson()),
+        },
+      );
+      await tester.tap(find.text('edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).last, 'متن جدید');
+      final save = find.text('ذخیره یادداشت');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      final notes = StudyState.fromJson(
+        jsonDecode(prefs.getString('study_v1')!) as Map<String, dynamic>,
+      ).notes;
+      expect(notes, hasLength(2));
+      expect(notes.singleWhere((n) => n.id == old.id).body, old.body);
+      expect(notes.singleWhere((n) => n.lawId == law.id).body, 'متن جدید');
+      expect(notes.map((n) => n.id).toSet(), hasLength(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'back navigation cannot orphan an exam while its initial snapshot is writing',
     (tester) async {
