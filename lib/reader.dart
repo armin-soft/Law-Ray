@@ -55,25 +55,27 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
   @override
   void didUpdateWidget(covariant LegalReader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final next = widget.laws.indexWhere((l) => l.id == widget.initialId);
-    final target = next < 0 ? 0 : next;
-    if (target != index || oldWidget.initialId != widget.initialId) {
-      if (index < oldWidget.laws.length &&
-          index < widget.laws.length &&
-          oldWidget.laws[index].id == widget.laws[index].id &&
-          target == index)
-        return;
-      generation++;
-      speech?.stop();
-      speaking = false;
-      index = target;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.laws.isNotEmpty) {
-          if (scroll.hasClients) scroll.jumpTo(0);
-          _record();
-        }
-      });
-    }
+    final previous = index < oldWidget.laws.length
+        ? oldWidget.laws[index]
+        : null;
+    // A theme/settings rebuild is not an explicit jump back to initialId.
+    final requestedId = oldWidget.initialId != widget.initialId
+        ? widget.initialId
+        : previous?.id ?? widget.initialId;
+    final found = widget.laws.indexWhere((law) => law.id == requestedId);
+    final target = found < 0 ? 0 : found;
+    final next = widget.laws.isEmpty ? null : widget.laws[target];
+    if (target == index && identical(previous, next)) return;
+    generation++;
+    ref.read(speechProvider).stop();
+    speaking = false;
+    index = target;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.laws.isNotEmpty) {
+        if (scroll.hasClients) scroll.jumpTo(0);
+        _record();
+      }
+    });
   }
 
   @override

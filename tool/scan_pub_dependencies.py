@@ -25,6 +25,25 @@ def queries_for(inventory):
     return queries, excluded
 
 
+def findings_for(queries, results):
+    """An HTTP 200 may still contain per-package OSV errors; never pass those."""
+    if not isinstance(results, list) or len(results) != len(queries):
+        raise ValueError('Incomplete OSV response.')
+    findings = []
+    for query, result in zip(queries, results):
+        if not isinstance(result, dict) or 'error' in result:
+            raise ValueError('OSV could not evaluate a dependency.')
+        vulnerabilities = result.get('vulns', [])
+        if not isinstance(vulnerabilities, list) or any(
+            not isinstance(item, dict) or not isinstance(item.get('id'), str)
+            or not item['id'].strip() for item in vulnerabilities
+        ):
+            raise ValueError('Malformed OSV advisory results.')
+        if vulnerabilities:
+            findings.append({'dependency': query, 'advisories': vulnerabilities})
+    return findings
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('inventory', type=Path)
@@ -39,10 +58,7 @@ def main():
             headers={'Content-Type': 'application/json', 'User-Agent': 'LawRay-dependency-audit/1'})
         with urllib.request.urlopen(request, timeout=60) as response:
             results = json.load(response)['results']
-        if len(results) != len(queries):
-            raise ValueError('Incomplete OSV response.')
-        findings = [{'dependency': query, 'advisories': result['vulns']}
-                    for query, result in zip(queries, results) if result.get('vulns')]
+        findings = findings_for(queries, results)
         report.update(checked_packages=len(queries), excluded_sdk_and_root=excluded,
                       findings=findings, passed=not findings)
     except Exception as error:

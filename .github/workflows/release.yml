@@ -41,6 +41,7 @@ jobs:
           cache: true
       - name: Test and review resolved dependencies
         run: |
+          python3 tool/manual_review_status.py
           python3 -m unittest discover -s tool/tests -v
           python3 tool/audit_production_assets.py --output build/security/source-assets.json
           flutter pub get

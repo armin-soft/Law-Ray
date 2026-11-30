@@ -33,6 +33,7 @@ jobs:
               exit "$result"
             fi
           }
+          checked python3 tool/manual_review_status.py
           checked python3 -m unittest discover -s tool/tests -v
           checked python3 tool/audit_production_assets.py --output build/security/source-assets.json
           checked flutter pub get

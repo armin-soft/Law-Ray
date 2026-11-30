@@ -71,6 +71,25 @@ class DependencyTests(unittest.TestCase):
         for packages in ([],[{'name':'unknown','source':'git'}],[{'name':'bad','source':'hosted','version':'any'}]):
             with self.assertRaises(ValueError):dependencies.queries_for({'packages':packages})
 
+    def test_per_package_osv_errors_never_pass_as_no_vulnerabilities(self):
+        queries = [{'package': {'name': 'http', 'ecosystem': 'Pub'}, 'version': '1.5.0'}]
+        for result in ({'error': {'code': 500}}, {'error': None}, None, [], {'vulns': None}, {'vulns': [{}]}):
+            with self.subTest(result=result):
+                with self.assertRaises(ValueError):
+                    dependencies.findings_for(queries, [result])
+
+    def test_osv_no_findings_and_actual_advisories_are_distinct(self):
+        queries = [{'package': {'name': 'test-only', 'ecosystem': 'Pub'}, 'version': '1.0.0'}]
+        self.assertEqual(dependencies.findings_for(queries, [{}]), [])
+        advisory = {'id': 'TEST-ONLY-ADVISORY'}
+        self.assertEqual(dependencies.findings_for(queries, [{'vulns': [advisory]}]),
+                         [{'dependency': queries[0], 'advisories': [advisory]}])
+
+    def test_incomplete_osv_results_fail_closed(self):
+        for results in ([], {}, None):
+            with self.assertRaises(ValueError):
+                dependencies.findings_for([{'test': True}], results)
+
 class SigningTests(unittest.TestCase):
     def test_properties_escape_special_characters_and_unicode(self):
         self.assertEqual(signing.property_escape('a b:c=d'),r'a\ b\:c\=d')
