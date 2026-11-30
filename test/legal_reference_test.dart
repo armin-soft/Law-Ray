@@ -233,7 +233,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '812');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('رای پیوند دار'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DocumentJumpSheet),
+          matching: find.text('رای پیوند دار'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(DocumentJumpSheet), findsNothing);
       expect(find.text('رای پیوند دار'), findsOneWidget);
