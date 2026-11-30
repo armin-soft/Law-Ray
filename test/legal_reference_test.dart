@@ -202,6 +202,48 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final size in [const Size(320, 568), const Size(568, 320)]) {
+    testWidgets('reader contents fits keyboard and doubled text at $size', (
+      tester,
+    ) async {
+      final data = decode(bank());
+      await show(
+        tester,
+        LegalReader(laws: data.laws),
+        content: data,
+        size: size,
+      );
+      await tester.tap(find.byTooltip('رفتن به ماده یا مدرک'));
+      await tester.pumpAndSettle();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentJumpSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'reader contents selection navigates to the exact linked number',
+    (tester) async {
+      final data = decode(bank());
+      await show(tester, LegalReader(laws: data.laws), content: data);
+      await tester.tap(find.byTooltip('رفتن به ماده یا مدرک'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '812');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('رای پیوند دار'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentJumpSheet), findsNothing);
+      expect(find.text('رای پیوند دار'), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LegalReader)),
+      );
+      expect(container.read(preferencesControllerProvider).read, contains(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'linked practice opens real quiz with only explicitly linked questions',
     (tester) async {

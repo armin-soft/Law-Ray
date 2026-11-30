@@ -107,6 +107,9 @@ class _LegalReaderState extends ConsumerState<LegalReader> {
   }
 
   Future<void> _jump() async {
+    generation++;
+    ref.read(speechProvider).stop();
+    setState(() => speaking = false);
     final target = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -483,46 +486,52 @@ class _DocumentJumpSheetState extends State<DocumentJumpSheet> {
           ),
         )
         .toList();
-    return FractionallySizedBox(
-      heightFactor: .85,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          18,
-          18,
-          18,
-          18 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'رفتن به ماده یا مدرک',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              autofocus: true,
-              onChanged: (value) => setState(() => query = value),
-              decoration: const InputDecoration(
-                labelText: 'عنوان، شماره یا پوشه',
-                prefixIcon: Icon(Icons.search),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: .85,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(18),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'رفتن به ماده یا مدرک',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      autofocus: true,
+                      onChanged: (value) => setState(() => query = value),
+                      decoration: const InputDecoration(
+                        labelText: 'عنوان، شماره یا پوشه',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('${fa(entries.length)} مدرک'),
+                    if (entries.isEmpty)
+                      const Text('مدرکی با این عبارت پیدا نشد.'),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text('${fa(entries.length)} مدرک'),
-            if (entries.isEmpty) const Text('مدرکی با این عبارت پیدا نشد.'),
-            Expanded(
-              child: ListView.builder(
-                itemCount: entries.length,
-                itemBuilder: (context, index) {
-                  final entry = entries[index];
-                  return ListTile(
-                    title: Text(entry.value.title),
-                    subtitle: Text(entry.value.folder),
-                    onTap: () => Navigator.pop(context, entry.key),
-                  );
-                },
-              ),
+            SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return ListTile(
+                  title: Text(entry.value.title),
+                  subtitle: Text(entry.value.folder),
+                  onTap: () => Navigator.pop(context, entry.key),
+                );
+              },
             ),
           ],
         ),
