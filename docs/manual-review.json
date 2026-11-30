@@ -243,7 +243,10 @@
       "assessment": "Read full import UI, confirmation, flush/snapshot/invalidation and empty home/tools. Platform picker needs device testing."
     },
     "lib/design_system.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 565,
+      "sha256": "ff87706d0e7051b96f948040fd2f7dfb7f9772a981de7e17b998905536dcc3da",
+      "assessment": "Read all 565 lines: visual roles, responsive hero/grid/pair/metrics, geometry-only decoration, semantics and reduced-motion branch. No fabricated data or progress in painters; physical accessibility/contrast validation remains separate."
     },
     "lib/exam_draft.dart": {
       "status": "reviewed",
@@ -309,7 +312,10 @@
       "assessment": "Read complete preference loader/save queues/content and speech providers. M1 fixes independent optional setting type corruption."
     },
     "lib/quiz.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 970,
+      "sha256": "c9d6e335f22787527458bb2998fbc10a67430f893cf51e659f493c4dea60631f",
+      "assessment": "Read all 970 lines: preparation/resume, deadline, answer lock/persist/retry, delayed or TTS advance, exit/finalization, keyboard and snapshotted result/retry UI. Platform share errors and actual TTS/device behavior remain separate review/test targets."
     },
     "lib/reader.dart": {
       "status": "reviewed",
