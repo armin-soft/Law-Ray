@@ -17,6 +17,7 @@ import 'study_provider.dart';
 import 'study_screens.dart';
 import 'reader.dart';
 import 'legal_services.dart';
+import 'iranian_references.dart';
 import 'search.dart';
 import 'exam_resume_card.dart';
 import 'study_ui.dart';
@@ -1664,6 +1665,8 @@ class LibraryPage extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const IranianReferencesEntry(),
+      const SizedBox(height: 16),
       const InfoBox(
         'این مجموعه ها از مواد همین بانک ساخته میشوند؛ فایل کامل کتاب نیستند. خروجی اشتراک، فایل متنی مواد همراه با ارجاع منبع است.',
       ),

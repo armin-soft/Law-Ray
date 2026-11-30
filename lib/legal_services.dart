@@ -3,6 +3,7 @@ import 'adaptive.dart';
 import 'design_system.dart';
 import 'main.dart' show LawDirectoryView, ExamsPage, LibraryPage;
 import 'models.dart';
+import 'iranian_references.dart';
 
 /// Direct entry points, including honest empty states; no bundled competitor data.
 class LegalServices extends StatelessWidget {
@@ -96,6 +97,8 @@ class LegalServices extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const IranianReferencesEntry(),
+        const SizedBox(height: 16),
         const WorkspaceHeading(
           'دسترسی حقوقی',
           subtitle: 'از مرجع تا مطالعه و آزمون، مستقیم وارد شوید.',
