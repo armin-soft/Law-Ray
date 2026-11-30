@@ -54,7 +54,7 @@ void main() {
 
   test('valid remote content is cached with provenance', () async {
     final data = await repository(
-      MockClient((_) async => http.Response(source, 200)),
+      MockClient((_) async => http.Response.bytes(utf8.encode(source), 200)),
     ).load();
     expect(data.isRemote, isTrue);
     expect(data.metadata!.id, 'test-only');
@@ -93,7 +93,7 @@ void main() {
       repository(
         MockClient((_) async {
           called = true;
-          return http.Response(source, 200);
+          return http.Response.bytes(utf8.encode(source), 200);
         }),
         url: '',
       ).load(),
@@ -104,18 +104,32 @@ void main() {
   test('source-less legacy fixture is rejected even over HTTPS', () async {
     final legacy = File('test/fixtures/content.json').readAsStringSync();
     await expectLater(
-      repository(MockClient((_) async => http.Response(legacy, 200))).load(),
+      repository(
+        MockClient((_) async => http.Response.bytes(utf8.encode(legacy), 200)),
+      ).load(),
       throwsFormatException,
     );
     expect(prefs.containsKey(contentCacheKey), isFalse);
   });
+  test(
+    'malformed UTF8 is rejected rather than replacing legal characters',
+    () async {
+      await expectLater(
+        repository(
+          MockClient((_) async => http.Response.bytes([0xff], 200)),
+        ).load(),
+        throwsFormatException,
+      );
+      expect(prefs.containsKey(contentCacheKey), isFalse);
+    },
+  );
   test('non HTTPS configuration fails before any network request', () async {
     var called = false;
     await expectLater(
       repository(
         MockClient((_) async {
           called = true;
-          return http.Response(source, 200);
+          return http.Response.bytes(utf8.encode(source), 200);
         }),
         url: 'http://unsafe.example.test',
       ).load(),
@@ -158,7 +172,11 @@ void main() {
       final oversized = 'x' * (ContentRepository.maxBytes + 1);
       await prefs.setString(importedContentKey, oversized);
       await expectLater(
-        repository(MockClient((_) async => http.Response(source, 200))).load(),
+        repository(
+          MockClient(
+            (_) async => http.Response.bytes(utf8.encode(source), 200),
+          ),
+        ).load(),
         throwsFormatException,
       );
       await prefs.remove(importedContentKey);
@@ -181,7 +199,7 @@ void main() {
         repository(
           MockClient((_) async {
             await Future<void>.delayed(const Duration(milliseconds: 20));
-            return http.Response(source, 200);
+            return http.Response.bytes(utf8.encode(source), 200);
           }),
           timeout: const Duration(milliseconds: 1),
         ).load(),

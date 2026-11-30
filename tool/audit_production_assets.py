@@ -50,6 +50,10 @@ def audit(root, bundle=None):
         if not path.resolve().is_relative_to(base.resolve()):
             errors.append('Asset escapes its root: ' + relative)
             return
+        if declared and relative not in REQUIRED:
+            errors.append('Asset is outside the approved production allowlist: ' + relative)
+        if base != root and relative.startswith('assets/') and relative not in REQUIRED:
+            errors.append('Undeclared application asset in built bundle: ' + relative)
         if set(Path(relative).parts) & FORBIDDEN_PARTS or path.suffix.lower() in FORBIDDEN_SUFFIXES or path.name == 'key.properties':
             errors.append('Forbidden production asset: ' + relative)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

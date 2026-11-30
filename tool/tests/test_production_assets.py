@@ -67,6 +67,10 @@ class ProductionAssetsTests(unittest.TestCase):
         self.extra('assets/bank.json', json.dumps({'laws': []}))
         self.assertFalse(assets.audit(self.root)['passed'])
 
+    def test_unapproved_text_cannot_be_smuggled_as_an_asset(self):
+        self.extra('assets/unreviewed.txt', 'unreviewed-text-not-a-bank')
+        self.assertFalse(assets.audit(self.root)['passed'])
+
     def test_malformed_json_fails(self):
         self.extra('assets/bank.json', '{broken')
         self.assertFalse(assets.audit(self.root)['passed'])

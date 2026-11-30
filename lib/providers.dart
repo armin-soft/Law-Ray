@@ -31,9 +31,15 @@ class PreferencesController extends Notifier<PreferencesState> {
   PreferencesState build() {
     List<ExamResult> history = [];
     try {
-      history = (jsonDecode(_prefs.getString('history') ?? '[]') as List)
-          .map((j) => ExamResult.fromJson(j as Map<String, dynamic>))
-          .toList();
+      final records = jsonDecode(_prefs.getString('history') ?? '[]') as List;
+      for (final record in records) {
+        try {
+          history.add(ExamResult.fromJson(record as Map<String, dynamic>));
+        } on Object {
+          // One damaged result must not hide the other validated answer keys.
+        }
+        if (history.length == 30) break;
+      }
     } on Object {
       /* Keep the app usable if an older local record is corrupt. */
     }

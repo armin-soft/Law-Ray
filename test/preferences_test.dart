@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:partove_ghanoun/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +8,44 @@ import 'package:partove_ghanoun/providers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'one corrupt result cannot hide other validated historical answer keys',
+    () async {
+      final bank = Content.decode(
+        File('test/fixtures/content.json').readAsStringSync(),
+      );
+      Map<String, dynamic> result(String title) => ExamResult(
+        examId: 'test-only',
+        title: title,
+        total: 1,
+        answers: const [],
+        date: DateTime.utc(2026, 11, 28),
+        questions: [bank.questions.first],
+      ).toJson();
+      final encoded = jsonEncode([
+        result('کارنامه اول'),
+        {'broken': true},
+        null,
+        result('کارنامه دوم'),
+      ]);
+      SharedPreferences.setMockInitialValues({'history': encoded});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      final restored = container.read(preferencesControllerProvider).history;
+      expect(restored.map((r) => r.title), ['کارنامه اول', 'کارنامه دوم']);
+      expect(
+        restored.every(
+          (r) => r.questions.single.text == bank.questions.first.text,
+        ),
+        isTrue,
+      );
+      // Reading does not overwrite the original record, including damaged entries.
+      expect(prefs.getString('history'), encoded);
+    },
+  );
   test('bookmarks, reading and accessibility preferences persist', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
