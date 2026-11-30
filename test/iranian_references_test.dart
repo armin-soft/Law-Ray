@@ -118,8 +118,11 @@ void main() {
         'خالقی',
       );
       await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       final button = find.text('کپی پیوند معرفی و تهیه');
       await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(copied, ['https://pub.sdil.ac.ir/book_402823.html']);
