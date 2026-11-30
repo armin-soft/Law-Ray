@@ -29,7 +29,7 @@
     "README.md": {
       "status": "reviewed",
       "lines": 270,
-      "sha256": "e9b7438ac0f69f189ae72d81ad6cbdba4ccbf0aa64a93c57db9bd453b3765584",
+      "sha256": "9e63f16a429ef84ba39763907a2900e8a72c71795b86e07745a06f6201676a01",
       "assessment": "Read all documentation; updated review completion scope, existing permanent key and conservative legacy restore limits. Historical run results remain distinct from current tests and native/device/legal validation."
     },
     "analysis_options.yaml": {
@@ -251,7 +251,7 @@
     "docs/FINAL_RELEASE_AUDIT.md": {
       "status": "reviewed",
       "lines": 80,
-      "sha256": "7c3789222055a4e2dfe2fd4da9cb36c35bcfcd44a26d18073a56f5ac550b5f97",
+      "sha256": "8306c7560459ac976d0c91aea097e98d10cc97bc850411dba12dcb79acfca6a9",
       "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/IRANIAN_BOOK_SOURCES.md": {
@@ -263,7 +263,7 @@
     "docs/MANUAL_LINE_REVIEW.md": {
       "status": "reviewed",
       "lines": 60,
-      "sha256": "450e80de3d9d704ec83a877337929919bd580f63f7740c1cecb622690f94ee31",
+      "sha256": "9e9c3a04241fd6f8ab193993bac3988e850067c605a92513463cc551133213e6",
       "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/RELEASE_SECURITY.md": {
@@ -654,7 +654,7 @@
       "status": "reviewed",
       "lines": 368,
       "sha256": "3b44bb456c97020cc4147a98904a21cdf258ee8b8ebadc16354c8294bdad530d",
-      "assessment": "Authored and read all seven regressions: focus write error/retry/date/deduplication, unbound restore, provenance export, hidden flashcard commentary/speech, questions-only exam route, short landscape empty category and blocked back during initial write. Execution tracked separately."
+      "assessment": "Authored and read all eight regressions: focus write error/retry/date/deduplication, unbound restore, provenance export, hidden flashcard commentary/speech, questions-only exam route, short landscape empty category, detached old note identity and blocked back during initial write. All passed in CI 46439423011."
     }
   }
 }
