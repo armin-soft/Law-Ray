@@ -33,8 +33,9 @@ const background = StudioColors.canvas;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final preferences = await SharedPreferences.getInstance();
+  late SharedPreferences preferences;
   try {
+    preferences = await SharedPreferences.getInstance();
     await recoverPendingContentImport(preferences);
     await recoverPendingBackup(preferences);
   } on Object {
@@ -454,7 +455,7 @@ class _LearningShellState extends ConsumerState<LearningShell> {
           const Padding(
             padding: EdgeInsets.all(18),
             child: Text(
-              'پرتوی قانون • نسخه ۲.۶.۰',
+              'پرتوی قانون • فضای یادگیری حقوق',
               style: TextStyle(color: StudioColors.onDark, fontSize: 11),
             ),
           ),
@@ -1001,6 +1002,17 @@ class _ExamsPageState extends ConsumerState<ExamsPage> {
           'پس از انتخاب پاسخ، گزینه صحیح نمایش داده میشود و به سوال بعد میروید. پاسخ با کلیدهای ۱ تا ۴ هم امکان پذیر است.',
         ),
         const SizedBox(height: 18),
+        OutlinedButton.icon(
+          onPressed: () =>
+              openStudyPage(context, CustomExamScreen(data: widget.data)),
+          icon: const Icon(Icons.tune_rounded),
+          label: const Text('ساخت آزمون شخصی'),
+        ),
+        if (widget.data.exams.isEmpty)
+          const Text(
+            'آزمون آماده ای در این بانک ثبت نشده است؛ از سوالات موجود آزمون شخصی بسازید.',
+          ),
+        const SizedBox(height: 18),
         Wrap(
           spacing: 8,
           runSpacing: 6,
@@ -1208,7 +1220,9 @@ class LawDirectoryView extends ConsumerStatefulWidget {
     required this.data,
     this.onlySaved = false,
     this.initialKind,
+    this.header,
   });
+  final Widget? header;
   final Content data;
   final bool onlySaved;
   final LegalDocumentKind? initialKind;
@@ -1281,6 +1295,7 @@ class _LawDirectoryViewState extends ConsumerState<LawDirectoryView> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.header != null) widget.header!,
                   WorkspaceHeading(
                     widget.onlySaved ? 'نشان شده های من' : 'مرجع حقوقی',
                     subtitle: split
@@ -1541,11 +1556,12 @@ class LawTile extends ConsumerWidget {
         shape: const Border(),
         onExpansionChanged: (open) {
           if (open) {
-            ref.read(preferencesControllerProvider.notifier).markRead(law.id);
-            studyAction(
-              context,
-              () => ref.read(studyProvider.notifier).openLaw(law.id),
-            );
+            studyAction(context, () async {
+              await ref
+                  .read(preferencesControllerProvider.notifier)
+                  .markRead(law.id);
+              await ref.read(studyProvider.notifier).openLaw(law.id);
+            });
           }
         },
         title: Text(
@@ -1583,9 +1599,12 @@ class LawTile extends ConsumerWidget {
                         saved ? Icons.bookmark : Icons.bookmark_border,
                         color: saved ? const Color(0xFFB49C63) : muted,
                       ),
-                      onPressed: () => ref
-                          .read(preferencesControllerProvider.notifier)
-                          .toggleSaved(law.id),
+                      onPressed: () => studyAction(
+                        context,
+                        () => ref
+                            .read(preferencesControllerProvider.notifier)
+                            .toggleSaved(law.id),
+                      ),
                     ),
                   ],
                 ),
@@ -1809,19 +1828,27 @@ class BookReader extends StatelessWidget {
   );
 }
 
+/// Preserve independent provenance when a collection leaves the app.
+String collectionText(LawBook book, Content data) =>
+    '${book.title}\n${book.author}\nبانک: ${data.metadata?.title ?? 'منبع ثبت نشده'}\nارائه دهنده: ${data.metadata?.publisher ?? 'ثبت نشده'}\nاین فایل مجموعه متنی مواد بانک است، نه فایل کتاب تجاری.\n\n' +
+    data.laws
+        .where((law) => law.folder == book.folder)
+        .map(
+          (law) =>
+              '${law.title}\n${law.text}\nارجاع قانون: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}\n${law.sourceUrl}\n' +
+              (law.note.trim().isEmpty
+                  ? 'تفسیر مستند وارد نشده است.'
+                  : 'توضیح آموزشی ارائه دهنده، جدا از متن قانون: ${law.note}\nمنبع تفسیر: ${law.noteCitation.trim().isEmpty ? 'ثبت نشده؛ به استاد خاصی نسبت ندهید' : law.noteCitation}\n${law.noteSourceUrl}'),
+        )
+        .join('\n\n');
+
 Future<void> shareBook(BuildContext context, LawBook book, Content data) async {
   try {
+    if (!RegExp(r'^[a-zA-Z0-9._-]{1,80}$').hasMatch(book.id))
+      throw const FormatException('شناسه مجموعه معتبر نیست.');
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}/${book.id}.txt');
-    final content =
-        '${book.title}\n${book.author}\nبانک: ${data.metadata?.title ?? 'منبع ثبت نشده'}\nارائه دهنده: ${data.metadata?.publisher ?? 'ثبت نشده'}\nاین فایل مجموعه متنی مواد بانک است، نه فایل کتاب تجاری.\n\n' +
-        data.laws
-            .where((l) => l.folder == book.folder)
-            .map(
-              (l) =>
-                  '${l.title}\n${l.text}\nتوضیح ارائه دهنده: ${l.note}\nارجاع: ${l.citation.isEmpty ? 'ثبت نشده' : l.citation}\n${l.sourceUrl}',
-            )
-            .join('\n\n');
+    final content = collectionText(book, data);
     await file.writeAsString('\uFEFF$content');
     await SharePlus.instance.share(
       ShareParams(
@@ -1917,7 +1944,8 @@ class SettingsSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 11),
               ),
               value: p.audio,
-              onChanged: (v) => controller.update(audio: v),
+              onChanged: (v) =>
+                  studyAction(context, () => controller.update(audio: v)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1926,7 +1954,8 @@ class SettingsSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 14),
               ),
               value: p.large,
-              onChanged: (v) => controller.update(large: v),
+              onChanged: (v) =>
+                  studyAction(context, () => controller.update(large: v)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1935,7 +1964,8 @@ class SettingsSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 14),
               ),
               value: p.contrast,
-              onChanged: (v) => controller.update(contrast: v),
+              onChanged: (v) =>
+                  studyAction(context, () => controller.update(contrast: v)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

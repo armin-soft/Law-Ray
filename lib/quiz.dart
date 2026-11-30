@@ -396,43 +396,49 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   Widget build(BuildContext context) {
     if (!_ready || _finished) {
       final failed = _loadError != null || _finishError;
-      return Scaffold(
-        appBar: AppBar(title: Text(_exam.title)),
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(25),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!failed && !_choosingPrevious)
-                    const CircularProgressIndicator(),
-                  const SizedBox(height: 20),
-                  Text(
-                    _finishError
-                        ? 'ثبت نهایی انجام نشد. برای جلوگیری از ثبت تکراری، همین جلسه را دوباره ثبت کنید.'
-                        : _loadError ??
-                              (_finished
-                                  ? (_leaving
-                                        ? 'در حال نگهداری آزمون...'
-                                        : 'در حال ثبت کارنامه...')
-                                  : 'در حال آماده سازی آزمون...'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(height: 2),
-                  ),
-                  if (failed)
-                    FilledButton(
-                      onPressed: () {
-                        if (_finishError) {
-                          _finished = false;
-                          _finish();
-                        } else {
-                          _prepare();
-                        }
-                      },
-                      child: const Text('تلاش دوباره'),
+      return PopScope(
+        canPop: failed || _leaving,
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: failed || _leaving,
+            title: Text(_exam.title),
+          ),
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(25),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!failed && !_choosingPrevious)
+                      const CircularProgressIndicator(),
+                    const SizedBox(height: 20),
+                    Text(
+                      _finishError
+                          ? 'ثبت نهایی انجام نشد. برای جلوگیری از ثبت تکراری، همین جلسه را دوباره ثبت کنید.'
+                          : _loadError ??
+                                (_finished
+                                    ? (_leaving
+                                          ? 'در حال نگهداری آزمون...'
+                                          : 'در حال ثبت کارنامه...')
+                                    : 'در حال آماده سازی آزمون...'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(height: 2),
                     ),
-                ],
+                    if (failed)
+                      FilledButton(
+                        onPressed: () {
+                          if (_finishError) {
+                            _finished = false;
+                            _finish();
+                          } else {
+                            _prepare();
+                          }
+                        },
+                        child: const Text('تلاش دوباره'),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -719,12 +725,14 @@ class ResultScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'اشتراک کارنامه',
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                text:
-                    '${result.title}\nدرصد پاسخ صحیح: ${fa(result.percentText)}٪\nپاسخ صحیح: ${fa(result.correct)} از ${fa(result.total)} سوال\nپرتوی قانون • کارنامه آموزشی بدون نمره منفی',
-              ),
-            ),
+            onPressed: () => studyAction(context, () async {
+              await SharePlus.instance.share(
+                ShareParams(
+                  text:
+                      '${result.title}\nدرصد پاسخ صحیح: ${fa(result.percentText)}٪\nپاسخ صحیح: ${fa(result.correct)} از ${fa(result.total)} سوال\nپرتوی قانون • کارنامه آموزشی بدون نمره منفی',
+                ),
+              );
+            }),
             icon: const Icon(Icons.ios_share_rounded),
           ),
           IconButton(

@@ -5,8 +5,8 @@
     ".github/workflows/checks.yml": {
       "status": "reviewed",
       "lines": 69,
-      "sha256": "c4306fb869ce4f24402c25af7749b8f14e8f28059346c979300fca346e672795",
-      "assessment": "Read all steps, checked exit handling, asset/dependency audit and artifacts. Manual ledger consistency does not mean completion."
+      "sha256": "415f88703bb4422e22e6b044d5d6e761c0830285c53238ff098b3c150dde2848",
+      "assessment": "Read full workflow earlier; reviewed final strict --require-complete ledger gate so new or changed unread source fails CI. Signing and production-asset controls remain separate."
     },
     ".github/workflows/inspect-published-apk.yml": {
       "status": "reviewed",
@@ -17,8 +17,8 @@
     ".github/workflows/release.yml": {
       "status": "reviewed",
       "lines": 94,
-      "sha256": "0a959c85fd2ffcd63d2b402ebe7d9ad3ce48b5ae3dc231fa2622578ff9d1ed1a",
-      "assessment": "Read all signing preflight, test/build/final APK checks, cleanup and delivery conditions; no debug fallback."
+      "sha256": "96009ee20c566a230a008d10bbd268af146a54206d59ae432ad99b37e15b338e",
+      "assessment": "Read full workflow earlier; reviewed final strict --require-complete ledger gate so new or changed unread source fails CI. Signing and production-asset controls remain separate."
     },
     ".gitignore": {
       "status": "reviewed",
@@ -27,7 +27,10 @@
       "assessment": "Read all ignored build/private signing and local paths; signing backup remains outside Git."
     },
     "README.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 270,
+      "sha256": "e9b7438ac0f69f189ae72d81ad6cbdba4ccbf0aa64a93c57db9bd453b3765584",
+      "assessment": "Read all documentation; updated review completion scope, existing permanent key and conservative legacy restore limits. Historical run results remain distinct from current tests and native/device/legal validation."
     },
     "analysis_options.yaml": {
       "status": "reviewed",
@@ -54,10 +57,16 @@
       "assessment": "Read entire Android source/configuration: signing, tool versions, network/permission or entry point as applicable. Native release compilation and installed behavior not certified."
     },
     "android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "691b002429160c8cf184fdc11caa8b72edf2e24df1055c2f2611cd9363576ad0",
+      "assessment": "Opened/visually inspected colored adaptive foreground; PNG RGBA 432x432, nonempty alpha bounds (126,115,305,316). Device launcher rendering not certified."
     },
     "android/app/src/main/res/drawable-nodpi/ic_launcher_monochrome.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "82f928989668ab807f930e38810bb75f3a3c1fe83ea9b8eeb0ca48a4075c695e",
+      "assessment": "Opened white monochrome adaptive mask; verified RGBA 432x432 and nonempty alpha bounds (126,115,305,316), matching foreground. White RGB is not an empty mask."
     },
     "android/app/src/main/res/drawable/app_icon.xml": {
       "status": "reviewed",
@@ -84,19 +93,34 @@
       "assessment": "Read entire XML resource: theme, launch/icon or network policy definitions checked. Raster/font binary assets and device rendering are separate."
     },
     "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "c7b2c276f67e4baa7ec3aedd901f0999500190d0ebefcbda6dfe570c8ca364a1",
+      "assessment": "Opened and visually inspected complete launcher icon; verified RGB PNG 72x72, consistent selected logo and cream background. Not installed-device testing."
     },
     "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "fa934e1ec44015bcd3bcfe34052391559c0060c59483eb3806c291719f028aa0",
+      "assessment": "Opened and visually inspected complete launcher icon; verified RGB PNG 48x48, consistent selected logo and cream background. Not installed-device testing."
     },
     "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "693b2efb40ab235802df44f59e97ecd58ecb00abb8be6ff96bf6d3f7b0909f24",
+      "assessment": "Opened and visually inspected complete launcher icon; verified RGB PNG 96x96, consistent selected logo and cream background. Not installed-device testing."
     },
     "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "47de7a6c0070e42ab0f010942d33f77aaaacb69e2b3582ef1274ea0a87b67a65",
+      "assessment": "Opened and visually inspected complete launcher icon; verified RGB PNG 144x144, consistent selected logo and cream background. Not installed-device testing."
     },
     "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "de5322780bbad8b7477fdb17aa40935f2d0aebbd08708192951d65901ff0b1ba",
+      "assessment": "Opened and visually inspected complete launcher icon; verified RGB PNG 192x192, consistent selected logo and cream background. Not installed-device testing."
     },
     "android/app/src/main/res/values-night/styles.xml": {
       "status": "reviewed",
@@ -147,7 +171,10 @@
       "assessment": "Read entire Android source/configuration: signing, tool versions, network/permission or entry point as applicable. Native release compilation and installed behavior not certified."
     },
     "android/gradle/wrapper/gradle-wrapper.jar": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
+      "assessment": "Inspected complete ZIP member inventory, integrity and manifest; exact byte match with official gradle/gradle v9.5.0 wrapper through GitHub contents API. Compiled bytecode not claimed as line-by-line reviewed or malware-scanned."
     },
     "android/gradle/wrapper/gradle-wrapper.properties": {
       "status": "reviewed",
@@ -156,10 +183,16 @@
       "assessment": "Read entire Android source/configuration: signing, tool versions, network/permission or entry point as applicable. Native release compilation and installed behavior not certified."
     },
     "android/gradlew": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 248,
+      "sha256": "45bda8deaef01b732f07bd317f962a736e349c6faa6662829bc0f41293b51212",
+      "assessment": "Read all POSIX wrapper lines, Java/path/OS selection, quoting, environment option parsing and final exec. Uses checked upstream wrapper JAR; not executed as an Android build."
     },
     "android/gradlew.bat": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 82,
+      "sha256": "9e62ee9a1c6eb7cecc90e55acc3ff09a1631ccfe3edddf180538a1e42b1532dc",
+      "assessment": "Read all Windows wrapper lines, Java discovery, local environment, command and exit code propagation; not executed on Windows."
     },
     "android/settings.gradle.kts": {
       "status": "reviewed",
@@ -168,49 +201,94 @@
       "assessment": "Read entire Android source/configuration: signing, tool versions, network/permission or entry point as applicable. Native release compilation and installed behavior not certified."
     },
     "assets/branding/brand-mark.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "dcc5685c25684f6347178e269cbb9eddb5755963fff1dcf0f0e2c4706c5da3b0",
+      "assessment": "Opened and visually inspected cropped selected mark; verified PNG RGBA 761x854 with alpha. Used inside app, not legal content."
     },
     "assets/branding/partove-ghanoun-logo.png": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "41ac1bda2346429ae65820eb2ad404a1ff598674db8e1eb27352fc5f471b068e",
+      "assessment": "Opened and visually inspected original selected book/scales/rays logo; decoded and verified PNG, RGB 1254x1254. Not a vector file or a malware certificate."
     },
     "assets/fonts/OFL.txt": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 93,
+      "sha256": "17e355067c8284f47743a1ee3b1ef7ff684ff0601eda357f9353b10b3016ab31",
+      "assessment": "Read complete OFL copyright, definitions, permissions, five redistribution conditions, termination and disclaimer. Font license bundled with app."
     },
     "assets/fonts/Vazirmatn-Bold.ttf": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723",
+      "assessment": "Loaded and decompiled every font table using FontTools checksum checks: Vazirmatn Bold, weight 700, 1333 glyphs, Persian letter/digit cmap coverage. OFL read separately; not a font-renderer security audit."
     },
     "assets/fonts/Vazirmatn-Regular.ttf": {
-      "status": "binary_pending"
+      "status": "binary_reviewed",
+      "lines": 0,
+      "sha256": "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56",
+      "assessment": "Loaded and decompiled every font table using FontTools checksum checks: Vazirmatn Regular, weight 400, 1333 glyphs, Persian letter/digit cmap coverage. OFL read separately; not a font-renderer security audit."
     },
     "docs/COMPETITOR_RESEARCH.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 54,
+      "sha256": "d8b00f46c7d493b19d2a1fa67bed31f620558a0b5934b82282adc2e1d10828ac",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/CONTENT_FORMAT.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 104,
+      "sha256": "560876f5a0ab11de0bb566add88148e0df5af4b5aa674ece14d6f9f31aa576af",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/EXAM_PRODUCT_SCOPE.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 64,
+      "sha256": "91504c5660f1932a1b8c790082eb2a0449e158f0101ac17418fad7aad93b936d",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/FINAL_RELEASE_AUDIT.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 80,
+      "sha256": "7c3789222055a4e2dfe2fd4da9cb36c35bcfcd44a26d18073a56f5ac550b5f97",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/IRANIAN_BOOK_SOURCES.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 40,
+      "sha256": "494612b6a27a7a98a06a9b37dead94e420076367b6025c6523561937b9afb204",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/MANUAL_LINE_REVIEW.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 58,
+      "sha256": "8fa9066ada05d523b02b574f3da25b1a0a78493257503ec5d542b07c60a0e1e9",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/RELEASE_SECURITY.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 103,
+      "sha256": "4003a3871925997cdf3281700ae65876d7a4cfeee970f8813e99ae2ddbbf6b61",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/RESPONSIVE_UI.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 33,
+      "sha256": "44818829b5fa704e30da51ef8b69420c8b571e11e9df3213f383404bfefcc9fa",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/UX_RESEARCH.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 45,
+      "sha256": "b5b1c89a5f134feaf8fa3dd180d6883cbda70bf4e4cfcc76e6c3517043967a1e",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/VISUAL_DESIGN.md": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 52,
+      "sha256": "9867c10c082537ab77d4bbce38459f28f9b864fec0b3e4f1fe83ed946b546a92",
+      "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "lib/adaptive.dart": {
       "status": "reviewed",
@@ -292,12 +370,15 @@
     },
     "lib/legal_services.dart": {
       "status": "reviewed",
-      "lines": 181,
-      "sha256": "e1d5e29ccfca82f93cf8b0bdab4ee544673ca92e123eb5cae0d175a8c6e95e91",
-      "assessment": "Read complete service routes and empty state structure. Low-height empty header layout retained as an open test target."
+      "lines": 176,
+      "sha256": "9defa2f2a82ddedf07c6ac4e60f1035a94b47277065bd8a22384688a49f122ba",
+      "assessment": "Read all category entry points and final scrollable-header change; empty category no longer reserves an unbounded fixed header over its list."
     },
     "lib/main.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 2038,
+      "sha256": "e4ef4a445d30b27830ac73703fdfcca68e2977065ad5334be0324295bc64d07e",
+      "assessment": "Read all 2008 original lines in contiguous ranges and reviewed final changes: shell/navigation, actual-bank pages, startup recovery, source-preserving collection export and persistence error boundaries. No installed-device certification."
     },
     "lib/models.dart": {
       "status": "reviewed",
@@ -313,9 +394,9 @@
     },
     "lib/quiz.dart": {
       "status": "reviewed",
-      "lines": 970,
-      "sha256": "c9d6e335f22787527458bb2998fbc10a67430f893cf51e659f493c4dea60631f",
-      "assessment": "Read all 970 lines: preparation/resume, deadline, answer lock/persist/retry, delayed or TTS advance, exit/finalization, keyboard and snapshotted result/retry UI. Platform share errors and actual TTS/device behavior remain separate review/test targets."
+      "lines": 978,
+      "sha256": "575e664c8d9ddc9f3d2f15b8283e99104d2202a752187c45f1afc4f8f5dbcfd7",
+      "assessment": "Read all preparation, absolute timer, keyboard, immediate feedback, queued persistence, finalization and results. Reviewed final busy-route PopScope and result-share error boundary. SpeechService itself catches plugin errors."
     },
     "lib/reader.dart": {
       "status": "reviewed",
@@ -355,12 +436,15 @@
     },
     "lib/study_provider.dart": {
       "status": "reviewed",
-      "lines": 320,
-      "sha256": "670d0cd214f2a2afe16eb6fcd2f97a25a11afd4d69abcb916d8f8b126c743cc4",
-      "assessment": "Read complete serialized state writes, activity/focus clock and restore transaction. M3 surfaces failed final marker removal; async focus write failure remains an open review target."
+      "lines": 376,
+      "sha256": "49a46e82e25b6b4872bb3c33fd4cedf368d8d1a825c7913595cb391a2fa6a6b1",
+      "assessment": "Read full controller/clock/restore; reread final focus completion retry, original date, deduplicated persistence, discarded pending state and legacy backup detachment changes. Internal validated restore remains source-preserving."
     },
     "lib/study_screens.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 2125,
+      "sha256": "36c41a3090d778f91434dafcc3c95a5f5cad29c5d88d7ea1381eff74b76ffab6",
+      "assessment": "Read all 2093 original lines in contiguous ranges and reviewed final changes: personal tools, custom exams, flashcards, planner, focus, notes, insights and file backup. Fixed independent hidden commentary, unbound restore references, note IDs and focus write failure UI."
     },
     "lib/study_ui.dart": {
       "status": "reviewed",
@@ -375,43 +459,82 @@
       "assessment": "Read all SDK/dependency/version/asset declarations; dependency lock and native build need separate release verification."
     },
     "test/adaptive_layout_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 231,
+      "sha256": "dc70d41398307f03aae14079f915ec77dbf8b8bd1635f9aea192315d424e0805",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/advanced_ux_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 203,
+      "sha256": "e7d66913406a62c4452ea788d54857d0ecaeb0175f277d1a7147b39e9bae95e1",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/calendar_export_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 92,
+      "sha256": "27fb2351f8bfb5c4100b8906091aff0c8bf7f95933a86a8ab203e47fc8a8f737",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/content_import_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 220,
+      "sha256": "2e7d3cc06b9b37db6bd2ceef588f17c6e2969ba9755e33880a541204e5bb7f73",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/content_repository_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 244,
+      "sha256": "23f069d09f2dfc98ad5691e1df828a3418323bffb574f19c598caf29c9634fb1",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/content_setup_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 72,
+      "sha256": "5961e143a00d25a92cc66d3575961270028e85f2ce7d204a524f276fca52e70c",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/exam_commentary_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 235,
+      "sha256": "4ae9dbbb6f2f84f8ef4f03a2f5f4ecf68842691dd693d06f4b6f87bd4772407b",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/exam_draft_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 101,
+      "sha256": "a7b261918c7d0377659800326722b594b49ec73d3cbca77ceccfa2e12762d6b6",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/exam_session_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 186,
+      "sha256": "e943f93e870c4fba45d6c81c5d2f5ffed76e140408a5e9873d5b51a7fdc0341e",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/fixtures/content.json": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 348,
+      "sha256": "195777112f3d6454729083263caaa578f10f3a4fee2e8278cb5ae3651342182c",
+      "assessment": "Read full test-only legacy questions, keys, definitions, laws, notes and collections. Not legally authenticated and never an application asset or production fallback."
     },
     "test/iranian_references_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 168,
+      "sha256": "1611dd1a7a4ba8775609883442820dab457610294385cbe7509d12eae07943a5",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/legal_reference_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 319,
+      "sha256": "b078c09420485e9a9057ab3c4f8588f877b4f29c65d1b4e3085c666fe3d13de7",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/models_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 76,
+      "sha256": "0397031db3d784066a15e181b79ac1531f7d0615f9b46c5daa359871e76b6f8e",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/preferences_test.dart": {
       "status": "reviewed",
@@ -426,10 +549,16 @@
       "assessment": "Read all new widget setup/assertions for non-jump rebuild, explicit jump, deletion, empty and repopulated reader."
     },
     "test/score_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 106,
+      "sha256": "7b31fe051063fdfdb5c1a151c21b4a91e7081df3ec1406bb93279875948c94b7",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/search_catalog_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 84,
+      "sha256": "8ab690bd3aa78cf80a9efdb3175713eb13592946879ffa8e2438179d0d73e46e",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/study_models_test.dart": {
       "status": "reviewed",
@@ -444,13 +573,22 @@
       "assessment": "Read full state, focus, replay/undo tests plus fake storage final-commit failure/retry test."
     },
     "test/study_widgets_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 237,
+      "sha256": "043eec4144763a8955037fba6ec7e8a8e71e1636ba58600547da292e4a2b7cd9",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/visual_identity_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 117,
+      "sha256": "c387a2bb3d6197aa9129bddc697a052502f6b2e9fba150d0c6e6d10c358b01aa",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "test/workspace_layout_test.dart": {
-      "status": "pending"
+      "status": "reviewed",
+      "lines": 152,
+      "sha256": "020d34851fb92e2b59a38c5f75c70ec7956f8c6c3b16d782acd66257638fc6f5",
+      "assessment": "Read entire test file including fixture setup, mocks, actions, expectations, cleanup and declared coverage. Tests are structural/software evidence, not a physical-device or legal-source validation."
     },
     "tool/audit_android_manifest.py": {
       "status": "reviewed",
@@ -511,6 +649,12 @@
       "lines": 114,
       "sha256": "d39fe78ef2145d117598da86a21b56e0f250e72c4985667873bd6da561aea72d",
       "assessment": "Read all manifest/dependency/signing assertions, including per-package OSV error regression inputs."
+    },
+    "test/manual_review_regressions_test.dart": {
+      "status": "reviewed",
+      "lines": 324,
+      "sha256": "57026d76bc2971862af5e2d471433c30882efc12361ebaab7b51e3628909db46",
+      "assessment": "Authored and read all seven regressions: focus write error/retry/date/deduplication, unbound restore, provenance export, hidden flashcard commentary/speech, questions-only exam route, short landscape empty category and blocked back during initial write. Execution tracked separately."
     }
   }
 }

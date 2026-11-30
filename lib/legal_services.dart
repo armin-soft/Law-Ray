@@ -24,12 +24,11 @@ class LegalServices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget documentPage(LegalDocumentKind kind) => Column(
-      children: [
-        if (!data.laws.any((law) => law.kind == kind))
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+    Widget documentPage(LegalDocumentKind kind) => LawDirectoryView(
+      data: data,
+      initialKind: kind,
+      header: !data.laws.any((law) => law.kind == kind)
+          ? Column(
               children: [
                 const Text(
                   'برای این بخش مدرکی در بانک فعلی وجود ندارد. محتوای دارای منبع و مجوز وارد کنید.',
@@ -40,12 +39,8 @@ class LegalServices extends StatelessWidget {
                   label: const Text('منبع و ورود محتوا'),
                 ),
               ],
-            ),
-          ),
-        Expanded(
-          child: LawDirectoryView(data: data, initialKind: kind),
-        ),
-      ],
+            )
+          : null,
     );
     final entries =
         <({String title, String detail, IconData icon, VoidCallback action})>[

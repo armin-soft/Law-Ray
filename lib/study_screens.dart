@@ -13,6 +13,7 @@ import 'study_models.dart';
 import 'study_provider.dart';
 import 'study_ui.dart';
 import 'reader.dart';
+import 'law_commentary.dart';
 import 'calendar_export.dart';
 import 'exam_resume_card.dart';
 import 'exam_session_provider.dart';
@@ -926,16 +927,19 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    if (revealed)
+                    if (revealed) ...[
                       Text(
-                        law.note,
-                        style: const TextStyle(fontSize: 12, height: 2.3),
+                        'ارجاع منبع: ${law.citation.isEmpty ? 'ثبت نشده' : law.citation}',
                       ),
+                      if (law.sourceUrl.isNotEmpty)
+                        SelectableText(law.sourceUrl),
+                      LawCommentary(law: law, fontSize: 12),
+                    ],
                     TextButton.icon(
                       onPressed: () => speakStudy(
                         context,
                         ref,
-                        revealed ? '${law.text}. ${law.note}' : law.title,
+                        revealed ? '${law.title}. ${law.text}' : law.title,
                       ),
                       icon: const Icon(Icons.volume_up_outlined),
                       label: const Text('خواندن کارت'),
@@ -1364,7 +1368,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                       ),
                     ),
                     Text(
-                      clock.completed
+                      clock.saving
+                          ? 'در حال ذخیره جلسه...'
+                          : clock.saveError
+                          ? 'ذخیره کامل نشده'
+                          : clock.completed
                           ? 'جلسه کامل شد ✦'
                           : clock.running
                           ? 'در حال تمرکز'
@@ -1386,7 +1394,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 ChoiceChip(
                   label: Text('${fa(minute)} دقیقه'),
                   selected: clock.minutes == minute,
-                  onSelected: clock.running
+                  onSelected: clock.running || clock.pendingSave
                       ? null
                       : (_) => controller.configure(minute),
                 ),
@@ -1399,7 +1407,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
             alignment: WrapAlignment.center,
             children: [
               FilledButton.icon(
-                onPressed: clock.running ? controller.pause : controller.start,
+                onPressed: clock.pendingSave
+                    ? null
+                    : clock.running
+                    ? controller.pause
+                    : controller.start,
                 icon: Icon(
                   clock.running
                       ? Icons.pause_rounded
@@ -1414,16 +1426,18 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: () async {
-                  if (clock.id.isEmpty ||
-                      await studyConfirm(
-                        context,
-                        title: 'شروع دوباره؟',
-                        text:
-                            'زمان جلسه ناتمام صفر میشود. فقط جلسه های کامل در آمار ثبت میشوند.',
-                      ))
-                    controller.reset();
-                },
+                onPressed: clock.pendingSave
+                    ? null
+                    : () async {
+                        if (clock.id.isEmpty ||
+                            await studyConfirm(
+                              context,
+                              title: 'شروع دوباره؟',
+                              text:
+                                  'زمان جلسه ناتمام صفر میشود. فقط جلسه های کامل در آمار ثبت میشوند.',
+                            ))
+                          controller.reset();
+                      },
                 icon: const Icon(Icons.restart_alt_rounded),
                 label: const Text('از ابتدا'),
               ),
@@ -1433,7 +1447,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
           Semantics(
             liveRegion: true,
             child: Text(
-              clock.completed
+              clock.saving
+                  ? 'در حال ذخیره جلسه تمرکز...'
+                  : clock.saveError
+                  ? 'جلسه کامل شد اما ذخیره انجام نشد؛ دوباره تلاش کنید.'
+                  : clock.completed
                   ? 'آفرین! ${fa(clock.minutes)} دقیقه تمرکز ثبت شد.'
                   : 'امروز ${fa(study.focusedMinutes(DateTime.now()))} دقیقه تمرکز کامل داشته اید.',
               textAlign: TextAlign.center,
@@ -1444,6 +1462,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
               ),
             ),
           ),
+          if (clock.saveError)
+            TextButton(
+              onPressed: controller.persistCompletion,
+              child: const Text('تلاش دوباره برای ذخیره جلسه'),
+            ),
           const SizedBox(height: 20),
           const StudyPanel(
             child: Text(
@@ -1533,9 +1556,7 @@ Future<void> editStudyNote(
                   StudyNote(
                     id:
                         existing?.id ??
-                        (law == null
-                            ? 'note-${DateTime.now().microsecondsSinceEpoch}'
-                            : 'law-${law.id}'),
+                        'note-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32).toRadixString(16)}',
                     title: title.trim(),
                     body: body.trim(),
                     updatedAt: DateTime.now(),
@@ -1643,12 +1664,14 @@ class _NotebookScreenState extends ConsumerState<NotebookScreen> {
                         ),
                         IconButton(
                           tooltip: 'اشتراک یادداشت',
-                          onPressed: () => SharePlus.instance.share(
-                            ShareParams(
-                              text:
-                                  '${note.title}\n\n${note.body}\n\nپرتوی قانون',
-                            ),
-                          ),
+                          onPressed: () => studyAction(context, () async {
+                            await SharePlus.instance.share(
+                              ShareParams(
+                                text:
+                                    '${note.title}\n\n${note.body}\n\nپرتوی قانون',
+                              ),
+                            );
+                          }),
                           icon: const Icon(Icons.ios_share_rounded, size: 19),
                         ),
                         IconButton(
@@ -1793,7 +1816,7 @@ class InsightsScreen extends ConsumerWidget {
                                                 ),
                                           builder: (context, v, child) =>
                                               Container(
-                                                height: 10 + v * 100,
+                                                height: v * 100,
                                                 decoration: BoxDecoration(
                                                   color: i == 0
                                                       ? studyGreen
@@ -1966,17 +1989,19 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (file == null) return;
       if (await file.length() > 5 * 1024 * 1024)
         throw const FormatException('فایل بزرگ است.');
-      final backup = BackupData.decode(await file.readAsString());
+      final backup = detachedBackup(
+        BackupData.decode(await file.readAsString()),
+      );
       if (!mounted) return;
       if (!await studyConfirm(
         context,
         title: 'جایگزینی اطلاعات دستگاه؟',
         text:
-            'این فایل شامل ${fa(backup.study.notes.length)} یادداشت، ${fa(backup.study.tasks.length)} برنامه و ${fa(backup.history.length)} کارنامه است. داده های فعلی جایگزین میشوند و آزمون ناتمام دستگاه پاک میشود. آزمون ناتمام داخل پشتیبان نیست. ابتدا از اطلاعات فعلی پشتیبان بگیرید.',
+            'این فایل شامل ${fa(backup.study.notes.length)} یادداشت، ${fa(backup.study.tasks.length)} برنامه و ${fa(backup.history.length)} کارنامه است. داده های فعلی جایگزین میشوند و آزمون ناتمام دستگاه پاک میشود. آزمون ناتمام داخل پشتیبان نیست. ابتدا از اطلاعات فعلی پشتیبان بگیرید. چون پشتیبان شناسه بانک ندارد، نشان ها، مواد خوانده شده و مرورهای متصل بازیابی نمیشوند و یادداشت ها بدون اتصال به ماده بازمیگردند.',
         confirm: 'بازیابی',
       ))
         return;
-      ref.read(focusClockProvider.notifier).reset();
+      ref.read(focusClockProvider.notifier).reset(discardPending: true);
       await ref.read(speechProvider).stop();
       await ref.read(studyProvider.notifier).flush();
       await ref.read(preferencesControllerProvider.notifier).flush();
@@ -2076,8 +2101,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                           'فقط نسخه آفلاین سرور حذف میشود؛ بانک وارد شده و اطلاعات شخصی باقی میمانند.',
                     ))
                       return;
-                    await ref.read(preferencesProvider).remove(contentCacheKey);
-                    if (context.mounted)
+                    if (!context.mounted) return;
+                    final ok = await studyAction(context, () async {
+                      if (!await ref
+                          .read(preferencesProvider)
+                          .remove(contentCacheKey)) {
+                        throw StateError('حذف نسخه آفلاین انجام نشد.');
+                      }
+                    });
+                    if (ok && context.mounted)
                       studyMessage(
                         context,
                         'نسخه آفلاین حذف شد. محتوای باز شده تا پایان این اجرا در حافظه باقی میماند.',

@@ -112,7 +112,7 @@ class StudyController extends Notifier<StudyState> {
   }
 
   Future<void> completeFocus(String id, int minutes, {DateTime? now}) {
-    if (state.focusLogs.any((l) => l.id == id)) return Future.value();
+    if (state.focusLogs.any((l) => l.id == id)) return save(state);
     final date = now ?? DateTime.now();
     return save(
       _activity(
@@ -171,11 +171,16 @@ class FocusClockState {
     this.seconds = 1500,
     this.deadline,
     this.completed = false,
+    this.saving = false,
+    this.saveError = false,
+    this.completedAt,
   });
   final String id;
   final int minutes, seconds;
   final DateTime? deadline;
-  final bool completed;
+  final bool completed, saving, saveError;
+  final DateTime? completedAt;
+  bool get pendingSave => saving || saveError;
   bool get running => deadline != null;
 }
 
@@ -194,14 +199,14 @@ class FocusClock extends Notifier<FocusClockState> {
   }
 
   void configure(int minutes) {
-    if (state.running) return;
+    if (state.running || state.pendingSave) return;
     if (minutes < 1 || minutes > 180)
       throw ArgumentError.value(minutes, 'minutes');
     state = FocusClockState(minutes: minutes, seconds: minutes * 60);
   }
 
   void start() {
-    if (state.running) return;
+    if (state.running || state.pendingSave) return;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => synchronize());
     final now = ref.read(studyNowProvider)();
@@ -229,7 +234,8 @@ class FocusClock extends Notifier<FocusClockState> {
     );
   }
 
-  void reset() {
+  void reset({bool discardPending = false}) {
+    if (state.pendingSave && !discardPending) return;
     _timer?.cancel();
     state = FocusClockState(
       minutes: state.minutes,
@@ -253,10 +259,9 @@ class FocusClock extends Notifier<FocusClockState> {
         minutes: old.minutes,
         seconds: 0,
         completed: true,
+        completedAt: end,
       );
-      ref
-          .read(studyProvider.notifier)
-          .completeFocus(old.id, old.minutes, now: end);
+      persistCompletion();
     } else {
       state = FocusClockState(
         id: state.id,
@@ -266,6 +271,57 @@ class FocusClock extends Notifier<FocusClockState> {
       );
     }
   }
+
+  Future<void> persistCompletion() async {
+    if (!state.completed || state.saving) return;
+    final finished = state;
+    FocusClockState snapshot({bool saving = false, bool error = false}) =>
+        FocusClockState(
+          id: finished.id,
+          minutes: finished.minutes,
+          seconds: 0,
+          completed: true,
+          completedAt: finished.completedAt,
+          saving: saving,
+          saveError: error,
+        );
+    state = snapshot(saving: true);
+    var failed = false;
+    try {
+      await ref
+          .read(studyProvider.notifier)
+          .completeFocus(
+            finished.id,
+            finished.minutes,
+            now: finished.completedAt,
+          );
+    } on Object {
+      failed = true;
+    }
+    if (ref.mounted && state.id == finished.id && state.completed) {
+      state = snapshot(error: failed);
+    }
+  }
+}
+
+/// Legacy backups do not carry a bank identity. Never bind their numeric IDs
+/// to an unrelated bank currently open on the destination device.
+BackupData detachedBackup(BackupData backup) {
+  final json = backup.study.toJson();
+  json['lastLawId'] = null;
+  json['reviews'] = [];
+  json['notes'] = backup.study.notes
+      .map((note) => {...note.toJson(), 'lawId': null})
+      .toList();
+  return BackupData(
+    study: StudyState.fromJson(json),
+    saved: {},
+    read: {},
+    history: backup.history,
+    audio: backup.audio,
+    large: backup.large,
+    contrast: backup.contrast,
+  );
 }
 
 /// Replayable local restore: a validated pending snapshot can be reapplied after
