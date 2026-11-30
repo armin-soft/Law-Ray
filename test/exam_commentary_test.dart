@@ -26,6 +26,7 @@ class RecordingCommentarySpeech extends SpeechService {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final fixture = Content.decode(
     File('test/fixtures/content.json').readAsStringSync(),
   );

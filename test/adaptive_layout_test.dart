@@ -85,7 +85,10 @@ void main() {
             reason: 'Dashboard at $size / $scale',
           );
           for (final page in [1, 2, 3, 5, 0]) {
-            await tester.tap(find.byKey(ValueKey('nav-$page')));
+            final destination = find.byKey(ValueKey('nav-$page'));
+            await tester.ensureVisible(destination);
+            await tester.pumpAndSettle();
+            await tester.tap(destination);
             await tester.pumpAndSettle();
             expect(
               tester.takeException(),

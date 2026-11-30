@@ -140,7 +140,6 @@ class LegalServices extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const IranianReferencesEntry(),
                               Text(
                                 entry.title,
                                 style: const TextStyle(
@@ -167,6 +166,7 @@ class LegalServices extends StatelessWidget {
           },
         ),
         const SizedBox(height: 12),
+        const IranianReferencesEntry(),
         const Text(
           'مطالعه متن و جستجو پس از ورود بانک، آفلاین است. خواندن صوتی با موتور گفتار دستگاه انجام میشود و به نصب صدای فارسی وابسته است.',
           style: TextStyle(
