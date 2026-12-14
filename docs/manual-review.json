@@ -28,8 +28,8 @@
     },
     "README.md": {
       "status": "reviewed",
-      "lines": 270,
-      "sha256": "9e63f16a429ef84ba39763907a2900e8a72c71795b86e07745a06f6201676a01",
+      "lines": 274,
+      "sha256": "f4a6dcc37ef72462ee9a7bb78658c04366adaa349ab0a7541bd014fc31c2735a",
       "assessment": "Read all documentation; updated review completion scope, existing permanent key and conservative legacy restore limits. Historical run results remain distinct from current tests and native/device/legal validation."
     },
     "analysis_options.yaml": {
@@ -263,7 +263,7 @@
     "docs/MANUAL_LINE_REVIEW.md": {
       "status": "reviewed",
       "lines": 60,
-      "sha256": "9e9c3a04241fd6f8ab193993bac3988e850067c605a92513463cc551133213e6",
+      "sha256": "66e368c2be5ca7a7c052c08d1ac2fec77a52253f48cc44450baaea616247ec51",
       "assessment": "Read entire document and reviewed changes where applicable; checked implemented scope versus historical tests, source provenance, absent legal corpus/backend, release signing and physical-device limits. External research not independently repeated in this continuation."
     },
     "docs/RELEASE_SECURITY.md": {
@@ -658,8 +658,8 @@
     },
     "ENVIRONMENT_REPORT.md": {
       "status": "reviewed",
-      "lines": 112,
-      "sha256": "149ce3b209297f9b79cbbd75c5dc7ff70496a4b7f782c6e6b167903f842ce412",
+      "lines": 117,
+      "sha256": "e964e4b5ed6bf7addcf5e475636330d8a8b9d576e0e9ea10aaf104e3d8a5347f",
       "assessment": "Authored and read full actual environment, official responsive design research, exact-version evidence versus constraints, iterative failure/root-cause/fix history and explicit native/device limitations. Results not promoted before real CI."
     },
     "test/responsive/README.md": {
