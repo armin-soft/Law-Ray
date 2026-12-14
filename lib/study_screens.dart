@@ -1769,78 +1769,125 @@ class InsightsScreen extends ConsumerWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 23),
-                SizedBox(
-                  height: 165,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var i = 6; i >= 0; i--)
-                        Expanded(
-                          child: Builder(
-                            builder: (context) {
-                              final day = calendarDay(now, -i);
-                              final minutes = study.focusedMinutes(day);
-                              final value = (minutes / study.dailyGoal)
-                                  .clamp(0, 1)
-                                  .toDouble();
-                              return Semantics(
-                                label:
-                                    '${persianDate(day)}، ${fa(minutes)} دقیقه تمرکز',
-                                child: Tooltip(
-                                  message:
-                                      '${persianDate(day)}: ${fa(minutes)} دقیقه',
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          fa(minutes),
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            color: studyGreen,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        TweenAnimationBuilder<double>(
-                                          tween: Tween(begin: 0, end: value),
-                                          duration:
-                                              MediaQuery.disableAnimationsOf(
-                                                context,
-                                              )
-                                              ? Duration.zero
-                                              : const Duration(
-                                                  milliseconds: 500,
-                                                ),
-                                          builder: (context, v, child) =>
-                                              Container(
-                                                height: v * 100,
-                                                decoration: BoxDecoration(
-                                                  color: i == 0
-                                                      ? studyGreen
-                                                      : const Color(0xFFA8BD94),
-                                                  borderRadius:
-                                                      BorderRadius.circular(7),
-                                                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final chartWidth = max(
+                      constraints.maxWidth,
+                      7 * 64 * scaler.scale(1),
+                    );
+                    final chartHeight =
+                        128 + scaler.scale(10) * 2 + scaler.scale(9) * 2;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (chartWidth > constraints.maxWidth)
+                          const Text(
+                            'برای دیدن همه روزها، نمودار را افقی پیمایش کنید.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        SingleChildScrollView(
+                          key: const ValueKey('weekly-focus-scroll'),
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: chartWidth,
+                            height: chartHeight,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (var i = 6; i >= 0; i--)
+                                  Expanded(
+                                    child: Builder(
+                                      builder: (context) {
+                                        final day = calendarDay(now, -i);
+                                        final minutes = study.focusedMinutes(
+                                          day,
+                                        );
+                                        final value =
+                                            (minutes / study.dailyGoal)
+                                                .clamp(0, 1)
+                                                .toDouble();
+                                        return Semantics(
+                                          label:
+                                              '${persianDate(day)}، ${fa(minutes)} دقیقه تمرکز',
+                                          child: Tooltip(
+                                            message:
+                                                '${persianDate(day)}: ${fa(minutes)} دقیقه',
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 5,
+                                                  ),
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    fa(minutes),
+                                                    style: const TextStyle(
+                                                      fontSize: 10,
+                                                      color: studyGreen,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  TweenAnimationBuilder<double>(
+                                                    tween: Tween(
+                                                      begin: 0,
+                                                      end: value,
+                                                    ),
+                                                    duration:
+                                                        MediaQuery.disableAnimationsOf(
+                                                          context,
+                                                        )
+                                                        ? Duration.zero
+                                                        : const Duration(
+                                                            milliseconds: 500,
+                                                          ),
+                                                    builder:
+                                                        (
+                                                          context,
+                                                          v,
+                                                          child,
+                                                        ) => Container(
+                                                          height: v * 100,
+                                                          decoration: BoxDecoration(
+                                                            color: i == 0
+                                                                ? studyGreen
+                                                                : const Color(
+                                                                    0xFFA8BD94,
+                                                                  ),
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  7,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    persianDate(
+                                                      day,
+                                                      short: true,
+                                                    ),
+                                                    style: const TextStyle(
+                                                      fontSize: 9,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          persianDate(day, short: true),
-                                          style: const TextStyle(fontSize: 9),
-                                        ),
-                                      ],
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
-                                ),
-                              );
-                            },
+                              ],
+                            ),
                           ),
                         ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

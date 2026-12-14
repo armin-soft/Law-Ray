@@ -127,6 +127,19 @@ void main() {
           noLayoutError(tester, 'home $window/$scale/$bank');
           for (final page in [1, 2, 3, 5, 0]) {
             final nav = find.byKey(ValueKey('nav-$page'));
+            if (nav.evaluate().isEmpty) {
+              // Rail items are lazily built; scroll the rail before locating one.
+              await tester.scrollUntilVisible(
+                nav,
+                page == 0 ? -80 : 80,
+                scrollable: find
+                    .descendant(
+                      of: find.byType(LearningShell),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              );
+            }
             await tester.ensureVisible(nav);
             await tester.pumpAndSettle();
             expect(
@@ -140,15 +153,21 @@ void main() {
             await tester.tap(nav);
             await tester.pumpAndSettle();
             noLayoutError(tester, 'page $page $window/$scale/$bank');
-            // Check actual navigation/content regions for overlap, not decoration.
+            // The root stays within its logical window; this is not an
+            // exhaustive pixel-overlap detector.
             final body = tester.getRect(find.byType(LearningShell));
             expect(body.left, greaterThanOrEqualTo(-1));
             expect(body.right, lessThanOrEqualTo(window.width + 1));
             final scrolls = find.descendant(
               of: find.byType(LearningShell),
-              matching: find.byType(Scrollable),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is SingleChildScrollView &&
+                        w.scrollDirection == Axis.vertical ||
+                    w is ListView && w.scrollDirection == Axis.vertical,
+              ),
             );
-            // Exercise the content, not the independent sidebar list.
+            // Exercise the page scroller, not EditableText's internal horizontal scroll.
             if (scrolls.evaluate().isNotEmpty) {
               await tester.drag(scrolls.last, const Offset(0, -750));
               await tester.pumpAndSettle();
@@ -255,9 +274,12 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    await show(tester, const Size(390, 844), 1, bank: false);
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    try {
+      await show(tester, const Size(390, 844), 1, bank: false);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    } finally {
+      semantics.dispose();
+    }
   });
 }

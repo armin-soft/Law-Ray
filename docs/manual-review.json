@@ -4,8 +4,8 @@
   "files": {
     ".github/workflows/checks.yml": {
       "status": "reviewed",
-      "lines": 72,
-      "sha256": "f98746126a20e0efe535182a8b8b8dc073ca9db717d1e838b639445758e87b91",
+      "lines": 71,
+      "sha256": "c7e7ae26305328f7e9d8179b94268b3510fd950e579a1eeb94a98d247312eef3",
       "assessment": "Read all workflow steps and reviewed new machine-readable Flutter version output and resolved package annotation; strict manual ledger, full tests, release bundle, asset and OSV gates retained. No native APK/debug/signing changes."
     },
     ".github/workflows/inspect-published-apk.yml": {
@@ -442,9 +442,9 @@
     },
     "lib/study_screens.dart": {
       "status": "reviewed",
-      "lines": 2125,
-      "sha256": "36c41a3090d778f91434dafcc3c95a5f5cad29c5d88d7ea1381eff74b76ffab6",
-      "assessment": "Read all 2093 original lines in contiguous ranges and reviewed final changes: personal tools, custom exams, flashcards, planner, focus, notes, insights and file backup. Fixed independent hidden commentary, unbound restore references, note IDs and focus write failure UI."
+      "lines": 2172,
+      "sha256": "5d3a0eef300d9901f5a1ec0aa08085c2275e3167f0261c8ac8b7a21019186d7c",
+      "assessment": "Entire file read in prior review; reviewed responsive diff completely: weekly chart uses local constraints and text-scaled label space, horizontally scrolls only chart when needed. Same data, colors and calculations. CI matrix covers populated 1x/2x text across 12 sizes."
     },
     "lib/study_ui.dart": {
       "status": "reviewed",
@@ -658,9 +658,9 @@
     },
     "ENVIRONMENT_REPORT.md": {
       "status": "reviewed",
-      "lines": 103,
-      "sha256": "68573ec8268c7ca0052bebe2464b0d9722e6f40e41d2479e93ad40d8b80c3a9f",
-      "assessment": "Authored and read full responsive task report: actual environment, version constraints versus exact resolved inventory, official design sources, test matrix, iterative results and native/device limits. No web/debug target added."
+      "lines": 112,
+      "sha256": "149ce3b209297f9b79cbbd75c5dc7ff70496a4b7f782c6e6b167903f842ce412",
+      "assessment": "Authored and read full actual environment, official responsive design research, exact-version evidence versus constraints, iterative failure/root-cause/fix history and explicit native/device limitations. Results not promoted before real CI."
     },
     "test/responsive/README.md": {
       "status": "reviewed",
@@ -670,9 +670,9 @@
     },
     "test/responsive/responsive_matrix_test.dart": {
       "status": "reviewed",
-      "lines": 263,
-      "sha256": "bf3fe1058d36d06b5fd4cc6a9539981c9e81ad252a7f0af4abde5ed47657cf10",
-      "assessment": "Authored and read all 82 parameterized cases: 12 logical windows, 1x/2x text, empty/populated shell navigation, full weekly focus chart, keyboard forms/search, reader rotation, Android tap target and labels. Execution results tracked in environment report."
+      "lines": 285,
+      "sha256": "2d55e5583e195549b1490d67ab5400e7ce8f942f7ab21bbf2c641ac769490ba9",
+      "assessment": "Read all 82 matrix tests; reviewed lazy-rail lookup, correct vertical scroller selection and semantics lifetime fixes. Assertions retain layout-error detection, keyboard saves, rotation and Android tap guidelines."
     }
   }
 }

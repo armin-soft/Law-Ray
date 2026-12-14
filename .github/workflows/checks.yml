@@ -39,14 +39,13 @@ jobs:
           mkdir -p build/security
           flutter --version --machine > build/security/flutter-version.json
           checked flutter pub get
+          flutter pub deps --json > build/security/dependency-inventory.json
+          cp pubspec.lock build/security/pubspec.lock
+          python3 -c 'import json; v=json.load(open("build/security/flutter-version.json")); d=json.load(open("build/security/dependency-inventory.json")); print("::notice title=Responsive toolchain::Flutter "+v["frameworkVersion"]+"; Dart "+v["dartSdkVersion"]); print("::notice title=Resolved packages::"+"; ".join(sorted(p["name"]+"="+p["version"] for p in d["packages"])))'
           checked flutter analyze --no-fatal-infos
           checked flutter test --coverage --reporter expanded
           checked flutter build bundle --release
           checked python3 tool/audit_production_assets.py --bundle build/flutter_assets --output build/security/built-assets.json
-          mkdir -p build/security
-          flutter pub deps --json > build/security/dependency-inventory.json
-          cp pubspec.lock build/security/pubspec.lock
-          python3 -c 'import json; v=json.load(open("build/security/flutter-version.json")); d=json.load(open("build/security/dependency-inventory.json")); print("::notice title=Responsive toolchain::Flutter "+v["frameworkVersion"]+"; Dart "+v["dartSdkVersion"]); print("::notice title=Resolved packages::"+"; ".join(sorted(p["name"]+"="+p["version"] for p in d["packages"])))'
           checked python3 tool/scan_pub_dependencies.py build/security/dependency-inventory.json --output build/security/pub-osv-report.json
       - uses: actions/upload-artifact@v4
         if: always()
