@@ -4,9 +4,9 @@
   "files": {
     ".github/workflows/checks.yml": {
       "status": "reviewed",
-      "lines": 69,
-      "sha256": "415f88703bb4422e22e6b044d5d6e761c0830285c53238ff098b3c150dde2848",
-      "assessment": "Read full workflow earlier; reviewed final strict --require-complete ledger gate so new or changed unread source fails CI. Signing and production-asset controls remain separate."
+      "lines": 72,
+      "sha256": "f98746126a20e0efe535182a8b8b8dc073ca9db717d1e838b639445758e87b91",
+      "assessment": "Read all workflow steps and reviewed new machine-readable Flutter version output and resolved package annotation; strict manual ledger, full tests, release bundle, asset and OSV gates retained. No native APK/debug/signing changes."
     },
     ".github/workflows/inspect-published-apk.yml": {
       "status": "reviewed",
@@ -655,6 +655,24 @@
       "lines": 368,
       "sha256": "3b44bb456c97020cc4147a98904a21cdf258ee8b8ebadc16354c8294bdad530d",
       "assessment": "Authored and read all eight regressions: focus write error/retry/date/deduplication, unbound restore, provenance export, hidden flashcard commentary/speech, questions-only exam route, short landscape empty category, detached old note identity and blocked back during initial write. All passed in CI 46439423011."
+    },
+    "ENVIRONMENT_REPORT.md": {
+      "status": "reviewed",
+      "lines": 103,
+      "sha256": "68573ec8268c7ca0052bebe2464b0d9722e6f40e41d2479e93ad40d8b80c3a9f",
+      "assessment": "Authored and read full responsive task report: actual environment, version constraints versus exact resolved inventory, official design sources, test matrix, iterative results and native/device limits. No web/debug target added."
+    },
+    "test/responsive/README.md": {
+      "status": "reviewed",
+      "lines": 17,
+      "sha256": "b9de758c0840b8052c485d8496617621132d186a5e661eadb7b54015ee011468",
+      "assessment": "Authored and read all responsive test instructions, data isolation and accessibility/device-test limits."
+    },
+    "test/responsive/responsive_matrix_test.dart": {
+      "status": "reviewed",
+      "lines": 263,
+      "sha256": "bf3fe1058d36d06b5fd4cc6a9539981c9e81ad252a7f0af4abde5ed47657cf10",
+      "assessment": "Authored and read all 82 parameterized cases: 12 logical windows, 1x/2x text, empty/populated shell navigation, full weekly focus chart, keyboard forms/search, reader rotation, Android tap target and labels. Execution results tracked in environment report."
     }
   }
 }
